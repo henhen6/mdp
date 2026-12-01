@@ -33,7 +33,7 @@ public class FileStorageConfiguration {
         }
 
         SpringFileStorageProperties.SpringLocalPlusConfig config = BeanUtil.toBean(localPlus.get(0), SpringFileStorageProperties.SpringLocalPlusConfig.class);
-        config.setPlatform("localPlusExt");
+//        config.setPlatform("localPlus");
 
         LocalPlusExtFileStorage storage = new LocalPlusExtFileStorage(config);
         return Collections.singletonList(storage);
