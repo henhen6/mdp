@@ -328,7 +328,7 @@ sa-token:
     is-http: false
     # 关闭匿名 client 接入，要求应用端接入时必须携带 client 信息
     allow-anon-client: false
-    # 接口调用秘钥（在某个 sso-client 没有配置单独秘钥的情况下使用此全局秘钥）
+    # 接口调用密钥（在某个 sso-client 没有配置单独密钥的情况下使用此全局密钥）
     secret-key: YQfyZtAmDbYHTBaHPSx3GZeX7x2ip7ik
   sso-client:
     # app-key

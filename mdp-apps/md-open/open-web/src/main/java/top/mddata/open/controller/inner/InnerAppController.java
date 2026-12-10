@@ -78,10 +78,10 @@ public class InnerAppController {
     }
 
     /**
-     * 根据appKey查询应用秘钥（含通知加密配置）
+     * 根据appKey查询应用密钥（含通知加密配置）
      *
      * @param appKey 应用标识
-     * @return 秘钥VO
+     * @return 密钥VO
      */
     @Operation(hidden = true)
     @GetMapping("/getAppKeysByAppKey")

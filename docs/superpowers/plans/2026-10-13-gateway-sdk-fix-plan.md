@@ -979,7 +979,7 @@ String privateKeyIsv = "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC/VS3h
 ```java
 String url = System.getenv().getOrDefault("MDP_TEST_URL", "http://localhost:23456/api");
 protected String appKey = System.getenv().getOrDefault("MDP_TEST_APP_KEY", "ruoyi-vue-sso");
-/** 应用秘钥，用于获取 accessToken。从环境变量读取，禁止提交真实值 */
+/** 应用密钥，用于获取 accessToken。从环境变量读取，禁止提交真实值 */
 protected String appSecret = System.getenv().getOrDefault("MDP_TEST_APP_SECRET", "请配置环境变量MDP_TEST_APP_SECRET");
 /** 开发者私钥。从环境变量读取，禁止提交真实值 */
 String privateKeyIsv = System.getenv().getOrDefault("MDP_TEST_PRIVATE_KEY", "请配置环境变量MDP_TEST_PRIVATE_KEY");

@@ -26,7 +26,7 @@ public class NotifyTest {
     String url = System.getenv().getOrDefault("MDP_TEST_URL", "http://localhost:23456/api");
     String appKey = System.getenv().getOrDefault("MDP_TEST_APP_KEY", "ruoyi-vue-sso");
     /**
-     * 应用秘钥，用于获取 accessToken。从环境变量读取，禁止提交真实值
+     * 应用密钥，用于获取 accessToken。从环境变量读取，禁止提交真实值
      */
     String appSecret = System.getenv().getOrDefault("MDP_TEST_APP_SECRET", "请配置环境变量MDP_TEST_APP_SECRET");
     /**

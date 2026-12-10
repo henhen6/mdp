@@ -133,27 +133,27 @@ public class AppController extends SuperController<AppService, App> {
     }
 
     /**
-     * 获取秘钥信息
+     * 获取密钥信息
      *
      * @param appId 应用ID
-     * @return 秘钥
+     * @return 密钥
      */
     @GetMapping("getKeys")
-    @Operation(summary = "获取秘钥信息", description = "获取秘钥信息")
-    @RequestLog(value = "获取秘钥信息", logType = RequestLog.LogType.QUERY)
+    @Operation(summary = "获取密钥信息", description = "获取密钥信息")
+    @RequestLog(value = "获取密钥信息", logType = RequestLog.LogType.QUERY)
     public R<AppKeysVo> getKeys(@RequestParam Long appId) {
         return R.success(appKeysService.getKeys(appId));
     }
 
     /**
-     * 修改应用秘钥配置（通知地址、加密模式、Token、EncodingAESKey等）
+     * 修改应用密钥配置（通知地址、加密模式、Token、EncodingAESKey等）
      *
      * @param param 表单数据
      * @return 返回影响行数
      */
     @PostMapping("/updateKeys")
-    @Operation(summary = "修改秘钥配置", description = "修改应用秘钥配置")
-    @RequestLog(value = "修改秘钥配置", logType = RequestLog.LogType.UPDATE)
+    @Operation(summary = "修改密钥配置", description = "修改应用密钥配置")
+    @RequestLog(value = "修改密钥配置", logType = RequestLog.LogType.UPDATE)
     public R<AppKeys> updateKeys(@Validated @RequestBody AppKeysDto param) {
         return R.success(appKeysService.saveDto(param));
     }

@@ -14,7 +14,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * 应用秘钥修改
+ * 应用密钥修改
  * @author henhen6
  * @since 2025/11/20 20:48
  */

@@ -30,9 +30,9 @@ public class Oauth2ClientCredentials implements Serializable {
     private String clientId;
 
     /**
-     * 应用秘钥
+     * 应用密钥
      */
-    @Schema(description = "应用秘钥")
+    @Schema(description = "应用密钥")
     @ParamName("client_secret")
     private String clientSecret;
 }

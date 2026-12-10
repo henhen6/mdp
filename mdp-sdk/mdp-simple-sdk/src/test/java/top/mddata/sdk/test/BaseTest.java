@@ -21,7 +21,7 @@ public abstract class BaseTest {
     String url = System.getenv().getOrDefault("MDP_TEST_URL", "http://localhost:23456/api");
     protected String appKey = System.getenv().getOrDefault("MDP_TEST_APP_KEY", "ruoyi-vue-sso");
     /**
-     * 应用秘钥，用于获取 accessToken。从环境变量读取，禁止提交真实值
+     * 应用密钥，用于获取 accessToken。从环境变量读取，禁止提交真实值
      */
     protected String appSecret = System.getenv().getOrDefault("MDP_TEST_APP_SECRET", "0Tvtm2xrTWG7n2azkM4FPyHwS6c3NxjQjYKh");
     /**

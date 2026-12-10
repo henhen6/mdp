@@ -85,7 +85,7 @@ public class SignUtil {
      * rsa内容签名
      *
      * @param content   内容
-     * @param privateKey   签名秘钥
+     * @param privateKey   签名密钥
      * @param charset   字符集
      * @return 返回签名串
      */
@@ -139,7 +139,7 @@ public class SignUtil {
      * sha1WithRsa 加签
      *
      * @param content   内容
-     * @param privateKey  签名秘钥
+     * @param privateKey  签名密钥
      * @param charset   字符集
      * @return 返回签名串
      */

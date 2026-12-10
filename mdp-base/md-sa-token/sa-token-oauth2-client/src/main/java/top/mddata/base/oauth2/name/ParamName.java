@@ -12,7 +12,7 @@ public class ParamName {
     /** client 应用ID */
     private String clientId = "client_id";
     /**
-     * 应用秘钥
+     * 应用密钥
      */
     private String clientSecret = "client_secret";
     /**

@@ -18,7 +18,7 @@
 //    String privateKeyIsv = System.getenv().getOrDefault("MDP_TEST_PRIVATE_KEY", "请配置环境变量MDP_TEST_PRIVATE_KEY");
 //    /**
 //     * 开放平台提供的公钥
-//     * 前往SOP-ADMIN，ISV管理--秘钥管理，生成平台提供的公私钥，然后把【平台公钥】放到这里
+//     * 前往SOP-ADMIN，ISV管理--密钥管理，生成平台提供的公私钥，然后把【平台公钥】放到这里
 //     */
 //    String publicKeyPlatform = "";
 //

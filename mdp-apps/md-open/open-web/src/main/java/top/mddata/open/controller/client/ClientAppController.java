@@ -78,17 +78,17 @@ public class ClientAppController extends SuperController<AppService, App> {
     }
     // 应用信息 相关接口 end
 
-    // 应用秘钥 相关接口 start
+    // 应用密钥 相关接口 start
 
     /**
-     * 获取秘钥信息
+     * 获取密钥信息
      *
      * @param appId 应用ID
-     * @return 秘钥
+     * @return 密钥
      */
     @GetMapping("getKeys")
-    @Operation(summary = "获取秘钥信息", description = "获取秘钥信息")
-    @RequestLog(value = "获取秘钥信息", logType = RequestLog.LogType.QUERY)
+    @Operation(summary = "获取密钥信息", description = "获取密钥信息")
+    @RequestLog(value = "获取密钥信息", logType = RequestLog.LogType.QUERY)
     public R<AppKeysVo> getKeys(@RequestParam Long appId) {
         return R.success(appKeysService.getKeys(appId));
     }
@@ -108,20 +108,20 @@ public class ClientAppController extends SuperController<AppService, App> {
 
 
     /**
-     * 重置开发者秘钥
+     * 重置开发者密钥
      *
      * @param appId 应用ID
-     * @return 秘钥
+     * @return 密钥
      * @throws Exception 异常
      */
     @PostMapping("resetAppKeys")
-    @Operation(summary = "重置秘钥", description = "重置秘钥")
-    @RequestLog(value = "重置秘钥", logType = RequestLog.LogType.OTHER)
+    @Operation(summary = "重置密钥", description = "重置密钥")
+    @RequestLog(value = "重置密钥", logType = RequestLog.LogType.OTHER)
     public R<RsaTool.KeyStore> resetAppKeys(@RequestParam Long appId) throws Exception {
         return R.success(appKeysService.resetAppKeys(appId, RsaTool.KeyFormat.PKCS8.getCode()));
     }
 
-    // 应用秘钥 相关接口 end
+    // 应用密钥 相关接口 end
 
     // 开发配置 相关接口 start
 

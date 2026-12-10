@@ -77,7 +77,7 @@ MDP 单点登录基于 Sa-Token SSO 模块（模式二/模式三）实现：
 | 参数 | 来源 | 说明 |
 | --- | --- | --- |
 | `appKey`（应用ID） | 系统生成 | 客户端唯一标识，即下文配置中的 `client` |
-| `appSecret`（应用秘钥） | 系统生成 | 客户端与 MDP 后端通信时接口调用秘钥 |
+| `appSecret`（应用密钥） | 系统生成 | 客户端与 MDP 后端通信时接口调用密钥 |
 | `ssoAllowUrl` | 您配置 | **允许授权的重定向地址白名单**，多个用逗号分隔。`redirect` 参数必须在白名单内，否则拒绝重定向 |
 | `ssoPushUrl` | 您配置 | 您系统接收 MDP 推送消息的后端地址（如 `http://your-domain/anyUser/client/pushC`），用于单点注销 |
 | `ssoPush` | 您配置 | 是否接收消息推送。需要单点注销请开启 |
@@ -168,7 +168,7 @@ sa-token:
   sso-client:
     ### 以下信息为【应用管理】创建应用后系统生成的值 ###
     client: your-app-key           # 应用ID（即 appKey）
-    secret-key: your-app-secret    # 应用秘钥（即 appSecret）
+    secret-key: your-app-secret    # 应用密钥（即 appSecret）
 
     ### 以下信息根据您的部署环境修改 ###
     # MDP 单体版：boot-server 访问地址

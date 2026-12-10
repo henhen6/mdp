@@ -10,7 +10,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * 应用秘钥实体类。
+ * 应用密钥实体类。
  *
  * @author henhen6
  * @since 2026-01-02 10:14:29

@@ -12,7 +12,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 应用秘钥 Query类（查询方法入参）。
+ * 应用密钥 Query类（查询方法入参）。
  *
  * @author henhen6
  * @since 2026-01-02 10:14:29
@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 @Data
 @FieldNameConstants
 @EqualsAndHashCode(callSuper = true)
-@Schema(description = "应用秘钥")
+@Schema(description = "应用密钥")
 public class AppKeysQuery extends ExtraParams implements Serializable {
 
     @Serial

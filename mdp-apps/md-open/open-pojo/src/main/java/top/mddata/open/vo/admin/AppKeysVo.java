@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 应用秘钥 VO类（通常用作Controller出参）。
+ * 应用密钥 VO类（通常用作Controller出参）。
  *
  * @author henhen6
  * @since 2026-01-02 10:14:29
@@ -22,7 +22,7 @@ import java.util.List;
 @Accessors(chain = true)
 @Data
 @FieldNameConstants
-@Schema(description = "应用秘钥")
+@Schema(description = "应用密钥")
 @Table(AppKeysBase.TABLE_NAME)
 public class AppKeysVo implements Serializable {
 
@@ -44,7 +44,7 @@ public class AppKeysVo implements Serializable {
     private Long appId;
     @Schema(description = "所属应用标识")
     private String appKey;
-    @Schema(description = "所属应用秘钥")
+    @Schema(description = "所属应用密钥")
     private String appSecret;
     @Schema(description = "应用名称")
     private String appName;

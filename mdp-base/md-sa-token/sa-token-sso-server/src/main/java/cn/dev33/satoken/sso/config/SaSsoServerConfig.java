@@ -91,7 +91,7 @@ public class SaSsoServerConfig implements SaJsonType, Serializable {
     private String allowUrl = "";
 
     /**
-     * API 调用签名秘钥 (全局默认 + 匿名 client 使用)
+     * API 调用签名密钥 (全局默认 + 匿名 client 使用)
      */
     private String secretKey;
 
@@ -279,7 +279,7 @@ public class SaSsoServerConfig implements SaJsonType, Serializable {
     }
 
     /**
-     * 获取 API 调用签名秘钥 (全局默认 + 匿名 client 使用)
+     * 获取 API 调用签名密钥 (全局默认 + 匿名 client 使用)
      *
      * @return /
      */
@@ -288,7 +288,7 @@ public class SaSsoServerConfig implements SaJsonType, Serializable {
     }
 
     /**
-     * 设置 API 调用签名秘钥 (全局默认 + 匿名 client 使用)
+     * 设置 API 调用签名密钥 (全局默认 + 匿名 client 使用)
      *
      * @param secretKey /
      * @return 对象自身

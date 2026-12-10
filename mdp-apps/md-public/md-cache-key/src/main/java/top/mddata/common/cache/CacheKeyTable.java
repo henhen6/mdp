@@ -115,7 +115,7 @@ public interface CacheKeyTable {
          */
         String APP_API = "app_api";
         /**
-         * 应用秘钥
+         * 应用密钥
          */
         String APP_KEYS = "app_keys";
         /**

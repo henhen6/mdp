@@ -122,7 +122,7 @@ MDP 平台自身作为认证中心时使用。引入：
 </dependency>
 ```
 
-配置前缀 `sa-token.sso-server`（ticket 有效期、全局秘钥等）。客户端注册信息通过重写 `SaSsoServerTemplate#getClient` 从数据库读取（参考应用层 `CustomSaSsoServerTemplate`）。
+配置前缀 `sa-token.sso-server`（ticket 有效期、全局密钥等）。客户端注册信息通过重写 `SaSsoServerTemplate#getClient` 从数据库读取（参考应用层 `CustomSaSsoServerTemplate`）。
 
 ### 4.2 客户端（被接入方）
 
@@ -142,10 +142,10 @@ sa-token:
     ticket-timeout: 300
     is-http: false
     allow-anon-client: false
-    secret-key: 全局秘钥
+    secret-key: 全局密钥
   sso-client:                # 客户端：默认（单客户端/兜底）配置
     client: '*'
-    secret-key: 应用秘钥
+    secret-key: 应用密钥
     server-url: http://认证中心地址
     auth-url: 'http://认证中心前端登录页'
     is-http: true            # 模式三：后台 http 校验 ticket

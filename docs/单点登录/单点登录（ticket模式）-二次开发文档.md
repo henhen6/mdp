@@ -142,7 +142,7 @@ SSO 相关字段（`open-pojo/.../vo/admin/AppVo.java`）：
 
 | 字段 | 行号 | 用途 |
 | --- | --- | --- |
-| `appKey` / `appSecret` | - | 客户端标识 / 秘钥（getClient、签名校验） |
+| `appKey` / `appSecret` | - | 客户端标识 / 密钥（getClient、签名校验） |
 | `state` | - | 应用禁用后拒绝授权（getClient 抛异常） |
 | `ssoAllowUrl` | `:161` | 允许重定向的 URL 白名单（checkRedirectUrl） |
 | `ssoPush` / `ssoPushUrl` | `:148` / `:154` | 是否接收注销推送 / 推送地址 |

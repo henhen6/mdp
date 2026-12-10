@@ -8,7 +8,7 @@ import top.mddata.open.facade.admin.api.AppKeysApi;
 import top.mddata.open.vo.admin.AppKeysVo;
 
 /**
- * 应用秘钥微服务版实现类
+ * 应用密钥微服务版实现类
  *
  * @author henhen6
  * @since 2026/06/29

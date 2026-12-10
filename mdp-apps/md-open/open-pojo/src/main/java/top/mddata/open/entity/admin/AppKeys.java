@@ -8,7 +8,7 @@ import lombok.experimental.Accessors;
 import top.mddata.open.entity.admin.base.AppKeysBase;
 
 /**
- * 应用秘钥实体类。
+ * 应用密钥实体类。
  * DO类：数据对象，可以在关联查询时，再次添加字段，重新生成代码时，忽略此文件。
  *
  * @author henhen6

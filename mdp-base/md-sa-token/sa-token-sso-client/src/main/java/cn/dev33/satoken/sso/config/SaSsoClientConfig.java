@@ -93,7 +93,7 @@ public class SaSsoClientConfig implements SaJsonType, Serializable {
     private Boolean regLogoutCall = false;
 
     /**
-     * API 调用签名秘钥
+     * API 调用签名密钥
      */
     private String secretKey;
 
@@ -328,7 +328,7 @@ public class SaSsoClientConfig implements SaJsonType, Serializable {
     }
 
     /**
-     * 获取 API 调用签名秘钥
+     * 获取 API 调用签名密钥
      *
      * @return /
      */
@@ -337,7 +337,7 @@ public class SaSsoClientConfig implements SaJsonType, Serializable {
     }
 
     /**
-     * 设置 API 调用签名秘钥
+     * 设置 API 调用签名密钥
      *
      * @param secretKey /
      * @return 对象自身

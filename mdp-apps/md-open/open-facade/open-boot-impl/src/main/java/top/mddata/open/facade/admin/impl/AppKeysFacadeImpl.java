@@ -8,7 +8,7 @@ import top.mddata.open.service.app.AppKeysService;
 import top.mddata.open.vo.admin.AppKeysVo;
 
 /**
- * 应用秘钥单体版实现类
+ * 应用密钥单体版实现类
  *
  * @author henhen6
  * @since 2026/06/29

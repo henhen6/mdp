@@ -35,7 +35,7 @@ sa-token:
     server-url: https://workbench.mddata.top/api/workbench
     # 单点登录服务
     authUrl: 'https://workbench.mddata.top/#/auth/login'
-    # API 接口调用秘钥
+    # API 接口调用密钥
     secret-key: SSO-C3-kQwIOrYvnXmSDkwEiFngrKidMcdrg123
 
 logging:

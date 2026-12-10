@@ -29,7 +29,7 @@ public interface SaSsoErrorCode {
     /** redirect 重定向 url 不在 allowUrl 允许的范围内 */
     int CODE_30002 = 30002;
 
-    /** 接口调用方提供的 secretkey 秘钥无效 */
+    /** 接口调用方提供的 secretkey 密钥无效 */
     int CODE_30003 = 30003;
 
     /** 提供的 ticket 是无效的 */

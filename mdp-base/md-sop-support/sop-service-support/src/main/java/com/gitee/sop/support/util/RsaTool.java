@@ -237,11 +237,11 @@ public class RsaTool {
 
     public enum KeyLength {
         /**
-         * 秘钥长度：1024
+         * 密钥长度：1024
          */
         LENGTH_1024(1024),
         /**
-         * 秘钥长度：2048
+         * 密钥长度：2048
          */
         LENGTH_2048(2048);
         private final int length;

@@ -36,10 +36,10 @@ public class AccessTokenDto implements Serializable {
     private String appKey;
 
     /**
-     * 应用秘钥
+     * 应用密钥
      */
     @NotBlank(message = "appSecret不能为空")
-    @Schema(description = "应用秘钥")
+    @Schema(description = "应用密钥")
     private String appSecret;
 
     /**

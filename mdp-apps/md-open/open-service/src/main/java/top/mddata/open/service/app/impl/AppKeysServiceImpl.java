@@ -29,7 +29,7 @@ import top.mddata.open.vo.admin.AppVo;
 import java.util.List;
 
 /**
- * 应用秘钥 服务层实现。
+ * 应用密钥 服务层实现。
  *
  * @author henhen6
  * @since 2025-11-20 16:31:25

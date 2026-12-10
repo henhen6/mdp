@@ -7,7 +7,7 @@ import top.mddata.common.cache.CacheKeyTable;
 import java.time.Duration;
 
 /**
- * 应用秘钥
+ * 应用密钥
  * appId -> obj
  *
  * @author henhen

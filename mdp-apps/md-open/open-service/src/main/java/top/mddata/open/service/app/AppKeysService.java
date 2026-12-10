@@ -9,49 +9,49 @@ import top.mddata.open.entity.admin.AppKeys;
 import top.mddata.open.vo.admin.AppKeysVo;
 
 /**
- * 应用秘钥 服务层。
+ * 应用密钥 服务层。
  *
  * @author henhen6
  * @since 2025-11-20 16:31:25
  */
 public interface AppKeysService extends SuperService<AppKeys> {
     /**
-     * 通过应用ID查询 秘钥
+     * 通过应用ID查询 密钥
      *
      * @param appId 应用ID
-     * @return 秘钥
+     * @return 密钥
      */
     AppKeys getByAppId(Long appId);
 
     /**
-     * 通过appKey查询应用秘钥（包含通知加密配置）
+     * 通过appKey查询应用密钥（包含通知加密配置）
      *
      * @param appKey 应用标识
-     * @return 秘钥VO，不存在返回null
+     * @return 密钥VO，不存在返回null
      */
     AppKeysVo getByAppKey(String appKey);
 
     /**
-     * 获取秘钥信息（含通知加密配置）
+     * 获取密钥信息（含通知加密配置）
      *
      * @param appId 应用ID
-     * @return 秘钥VO
+     * @return 密钥VO
      */
     AppKeysVo getKeys(Long appId);
 
     /**
-     * 修改应用秘钥信息（开发者更新通知配置）
+     * 修改应用密钥信息（开发者更新通知配置）
      *
      * @param param 通知配置参数
-     * @return 应用秘钥实体
+     * @return 应用密钥实体
      */
     AppKeys updateKeysByClient(AppKeysUpdateDto param);
 
     /**
-     * 修改应用秘钥信息（管理员）
+     * 修改应用密钥信息（管理员）
      *
-     * @param param 秘钥参数
-     * @return 应用秘钥实体
+     * @param param 密钥参数
+     * @return 应用密钥实体
      */
     AppKeys updateAppKeys(AppKeysDto param);
 
@@ -64,19 +64,19 @@ public interface AppKeysService extends SuperService<AppKeys> {
     Long updateEventSubscription(AppEventSubscriptionDto param);
 
     /**
-     * 重置应用秘钥
+     * 重置应用密钥
      * @param appId 应用ID
-     * @param keyFormat 秘钥格式
-     * @return 秘钥
+     * @param keyFormat 密钥格式
+     * @return 密钥
      * @throws Exception 异常
      */
     RsaTool.KeyStore resetAppKeys(Long appId, Integer keyFormat) throws Exception;
 
     /**
-     * 创建应用秘钥
+     * 创建应用密钥
      *
-     * @param keyFormat 秘钥格式
-     * @return 秘钥
+     * @param keyFormat 密钥格式
+     * @return 密钥
      * @throws Exception 异常
      */
     RsaTool.KeyStore createKeys(Integer keyFormat) throws Exception;

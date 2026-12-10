@@ -22,7 +22,7 @@ import java.io.Serializable;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "应用秘钥")
+@Schema(description = "应用密钥")
 public class AppKeysUpdateDto implements Serializable {
 
     @Serial

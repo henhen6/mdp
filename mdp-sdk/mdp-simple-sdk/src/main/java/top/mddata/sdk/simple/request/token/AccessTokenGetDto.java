@@ -20,7 +20,7 @@ public class AccessTokenGetDto implements Serializable {
     private String appKey;
 
     /**
-     * 应用秘钥
+     * 应用密钥
      */
     private String appSecret;
 

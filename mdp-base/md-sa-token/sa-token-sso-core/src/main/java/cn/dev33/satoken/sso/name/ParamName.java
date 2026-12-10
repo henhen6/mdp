@@ -53,7 +53,7 @@ public class ParamName {
     /** 设备 id */
     private String deviceId = "deviceId";
 
-    /** 接口参数签名秘钥 */
+    /** 接口参数签名密钥 */
     private String secretkey = "secretkey";
 
     /** Client 端单点注销时 - 回调 URL 参数名称 */

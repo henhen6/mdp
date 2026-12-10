@@ -5,7 +5,7 @@ import top.mddata.base.mvcflex.mapper.SuperMapper;
 import top.mddata.open.entity.admin.AppKeys;
 
 /**
- * 应用秘钥 映射层。
+ * 应用密钥 映射层。
  *
  * @author henhen6
  * @since 2025-11-20 16:31:25

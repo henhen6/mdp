@@ -25,7 +25,7 @@ public class HttpPostTest {
     String url = System.getenv().getOrDefault("MDP_TEST_URL", "http://localhost:23456/api");
     String appKey = System.getenv().getOrDefault("MDP_TEST_APP_KEY", "ruoyi-vue-sso");
     /**
-     * 应用秘钥，用于获取 accessToken。从环境变量读取，禁止提交真实值
+     * 应用密钥，用于获取 accessToken。从环境变量读取，禁止提交真实值
      */
     protected String appSecret = System.getenv().getOrDefault("MDP_TEST_APP_SECRET", "请配置环境变量MDP_TEST_APP_SECRET");
     /** 平台提供的私钥。从环境变量读取，禁止提交真实值 */
@@ -92,7 +92,7 @@ public class HttpPostTest {
 
         System.out.println("----------- 请求信息 -----------");
         System.out.println("请求参数：" + buildParamQuery(params));
-        System.out.println("商户秘钥：" + privateKey);
+        System.out.println("商户密钥：" + privateKey);
         System.out.println("待签名内容：" + content);
         System.out.println("签名(sign)：" + sign);
         System.out.println("URL参数：" + buildUrlQuery(params));
@@ -145,7 +145,7 @@ public class HttpPostTest {
 
         System.out.println("----------- 请求信息 -----------");
         System.out.println("请求参数：" + buildParamQuery(params));
-        System.out.println("商户秘钥：" + privateKey);
+        System.out.println("商户密钥：" + privateKey);
         System.out.println("URL参数：" + buildUrlQuery(params));
 
         System.out.println("----------- 返回结果 -----------");
@@ -178,7 +178,7 @@ public class HttpPostTest {
 
         System.out.println("----------- 请求信息 -----------");
         System.out.println("请求参数：" + buildParamQuery(params));
-        System.out.println("商户秘钥：" + privateKey);
+        System.out.println("商户密钥：" + privateKey);
         System.out.println("URL参数：" + buildUrlQuery(params));
 
         System.out.println("----------- 返回结果 -----------");

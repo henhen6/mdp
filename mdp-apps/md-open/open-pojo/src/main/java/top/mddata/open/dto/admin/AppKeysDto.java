@@ -12,7 +12,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * 应用秘钥 DTO（写入方法入参）。
+ * 应用密钥 DTO（写入方法入参）。
  *
  * @author henhen6
  * @since 2026-01-02 10:14:29
@@ -20,7 +20,7 @@ import java.util.List;
 @Accessors(chain = true)
 @Data
 @FieldNameConstants
-@Schema(description = "应用秘钥")
+@Schema(description = "应用密钥")
 public class AppKeysDto implements Serializable {
 
     @Serial

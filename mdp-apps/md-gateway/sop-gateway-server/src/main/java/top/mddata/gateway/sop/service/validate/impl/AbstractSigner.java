@@ -30,7 +30,7 @@ public abstract class AbstractSigner implements Signer {
      * 构建服务端签名串
      *
      * @param apiRequestContext 接口参数
-     * @param secret 秘钥
+     * @param secret 密钥
      * @return 返回服务端签名串
      */
     protected abstract String buildServerSign(ApiRequestContext apiRequestContext, String secret);

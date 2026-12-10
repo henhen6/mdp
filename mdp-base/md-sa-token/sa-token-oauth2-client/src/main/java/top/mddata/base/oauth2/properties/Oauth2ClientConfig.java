@@ -20,7 +20,7 @@ public class Oauth2ClientConfig implements Serializable {
      */
     private String clientId;
     /**
-     * 客户端 应用秘钥
+     * 客户端 应用密钥
      */
     private String clientSecret;
     /**

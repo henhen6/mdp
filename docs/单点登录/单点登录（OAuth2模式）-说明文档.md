@@ -31,7 +31,7 @@ MDP 基于 sa-token OAuth2 实现，支持以下模式（应用可用的模式�
 | 参数 | 说明 |
 | --- | --- |
 | `client_id`（appKey，应用ID） | 系统生成，即 OAuth2 的客户端标识 |
-| `client_secret`（appSecret，应用秘钥） | 系统生成，**请妥善保管，切勿泄露到前端** |
+| `client_secret`（appSecret，应用密钥） | 系统生成，**请妥善保管，切勿泄露到前端** |
 | `oauth2AllowRedirectUris` | 允许的重定向地址白名单（多个用逗号分隔），`redirect_uri` 必须在白名单内 |
 | `oauth2AllowGrantTypes` | 该应用允许的授权模式 |
 | `oauth2AccessTokenTimeout` 等 | access_token / refresh_token / client_token 有效期，`-1` 表示使用平台全局默认值 |
@@ -94,7 +94,7 @@ MDP 基于 sa-token OAuth2 实现，支持以下模式（应用可用的模式�
 POST {MDP后端地址}/oauth2/token
 Content-Type: application/x-www-form-urlencoded
 
-grant_type=authorization_code&client_id={应用ID}&client_secret={应用秘钥}&code={授权码}&redirect_uri={回调地址}
+grant_type=authorization_code&client_id={应用ID}&client_secret={应用密钥}&code={授权码}&redirect_uri={回调地址}
 ```
 
 > `client_id` / `client_secret` 也可放在请求头 `Authorization: Basic Base64(client_id:client_secret)` 中传递（二选一）。

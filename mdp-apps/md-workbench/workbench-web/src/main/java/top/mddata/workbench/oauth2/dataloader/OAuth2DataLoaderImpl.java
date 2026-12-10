@@ -66,7 +66,7 @@ public class OAuth2DataLoaderImpl implements SaOAuth2DataLoader {
         SaClientModel model = new SaClientModel()
                 // client id（与全链路保持一致，使用 appKey，而非应用主键 id）
                 .setClientId(clientId)
-                // client 秘钥
+                // client 密钥
                 .setClientSecret(appVo.getAppSecret())
                 // 所有允许授权的 url
                 .addAllowRedirectUris(SaFoxUtil.convertStringToArray(appVo.getOauth2AllowRedirectUris()))

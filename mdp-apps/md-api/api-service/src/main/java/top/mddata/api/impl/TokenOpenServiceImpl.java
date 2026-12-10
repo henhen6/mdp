@@ -53,7 +53,7 @@ public class TokenOpenServiceImpl implements TokenOpenService {
             }
             AppVo app = appResult.getData();
             if (!StrUtil.equals(app.getAppSecret(), dto.getAppSecret())) {
-                throw new OpenException(StoryMessageEnum.PARAM_VALIDATION, "应用秘钥错误");
+                throw new OpenException(StoryMessageEnum.PARAM_VALIDATION, "应用密钥错误");
             }
             if (app.getState() == null || !app.getState()) {
                 throw new OpenException(StoryMessageEnum.PARAM_VALIDATION, "应用已被禁用");
