@@ -36,6 +36,70 @@ public class InnerConfigController {
     }
 
     /**
+     * 根据机构id和参数标识，查询系统参数VO（机构优先，查不到回退全局默认参数）
+     * @param orgId 机构id，为空时只查全局默认配置
+     * @param uniqKey 参数标识
+     * @return 系统参数
+     */
+    @Operation(hidden = true)
+    @GetMapping("/getConfigByOrg")
+    public R<ConfigVo> getConfigByOrg(@RequestParam(required = false) Long orgId, @RequestParam String uniqKey) {
+        return R.success(configService.getConfig(orgId, uniqKey));
+    }
+
+    /**
+     * 根据机构id和参数标识，查询长整型系统参数（机构优先，查不到回退全局默认参数）
+     * @param orgId 机构id，为空时只查全局默认配置
+     * @param uniqKey 参数标识
+     * @param defaultValue 默认值
+     * @return 参数值
+     */
+    @Operation(hidden = true)
+    @GetMapping("/getLongByOrg")
+    public R<Long> getLongByOrg(@RequestParam(required = false) Long orgId, @RequestParam String uniqKey, @RequestParam(required = false) Long defaultValue) {
+        return R.success(configService.getLong(orgId, uniqKey, defaultValue));
+    }
+
+    /**
+     * 根据机构id和参数标识，查询整型系统参数（机构优先，查不到回退全局默认参数）
+     * @param orgId 机构id，为空时只查全局默认配置
+     * @param uniqKey 参数标识
+     * @param defaultValue 默认值
+     * @return 参数值
+     */
+    @Operation(hidden = true)
+    @GetMapping("/getIntegerByOrg")
+    public R<Integer> getIntegerByOrg(@RequestParam(required = false) Long orgId, @RequestParam String uniqKey, @RequestParam(required = false) Integer defaultValue) {
+        return R.success(configService.getInteger(orgId, uniqKey, defaultValue));
+    }
+
+    /**
+     * 根据机构id和参数标识，查询字符型系统参数（机构优先，查不到回退全局默认参数）
+     * @param orgId 机构id，为空时只查全局默认配置
+     * @param uniqKey 参数标识
+     * @param defaultValue 默认值
+     * @return 参数值
+     */
+    @Operation(hidden = true)
+    @GetMapping("/getStringByOrg")
+    public R<String> getStringByOrg(@RequestParam(required = false) Long orgId, @RequestParam String uniqKey, @RequestParam(required = false) String defaultValue) {
+        return R.success(configService.getString(orgId, uniqKey, defaultValue));
+    }
+
+    /**
+     * 根据机构id和参数标识，查询布尔型系统参数（机构优先，查不到回退全局默认参数）
+     * @param orgId 机构id，为空时只查全局默认配置
+     * @param uniqKey 参数标识
+     * @param defaultValue 默认值
+     * @return 参数值
+     */
+    @Operation(hidden = true)
+    @GetMapping("/getBooleanByOrg")
+    public R<Boolean> getBooleanByOrg(@RequestParam(required = false) Long orgId, @RequestParam String uniqKey, @RequestParam(required = false) Boolean defaultValue) {
+        return R.success(configService.getBoolean(orgId, uniqKey, defaultValue));
+    }
+
+    /**
      * 根据参数标识，查询长整型系统参数
      * @param uniqKey 参数标识
      * @param defaultValue 默认值

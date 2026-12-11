@@ -25,7 +25,7 @@ public class OrgResp implements Serializable {
 
     /**
      * 类型
-     * [10-单位 20-部门]
+     * [10-公司 20-部门]
      */
     private String orgType;
 

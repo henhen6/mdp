@@ -18,6 +18,31 @@ public class ConfigApiFallback implements ConfigApi {
     }
 
     @Override
+    public R<ConfigVo> getConfigByOrg(Long orgId, String uniqKey) {
+        return R.timeout();
+    }
+
+    @Override
+    public R<Long> getLongByOrg(Long orgId, String uniqKey, Long defaultValue) {
+        return R.timeout();
+    }
+
+    @Override
+    public R<Integer> getIntegerByOrg(Long orgId, String uniqKey, Integer defaultValue) {
+        return R.timeout();
+    }
+
+    @Override
+    public R<String> getStringByOrg(Long orgId, String uniqKey, String defaultValue) {
+        return R.timeout();
+    }
+
+    @Override
+    public R<Boolean> getBooleanByOrg(Long orgId, String uniqKey, Boolean defaultValue) {
+        return R.timeout();
+    }
+
+    @Override
     public R<Long> getLong(String uniqKey, Long defaultValue) {
         return R.timeout();
     }

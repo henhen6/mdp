@@ -38,7 +38,7 @@ public class OrgBase<E extends TreeEntity<Long, E>> extends TreeEntity<Long, E> 
 
     /**
      * 类型
-     * [10-单位 20-部门]
+     * [10-公司 20-部门]
      */
     private String orgType;
 

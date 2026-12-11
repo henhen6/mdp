@@ -49,7 +49,7 @@ public class OrgDto implements Serializable {
 
     /**
      * 类型
-     * [10-单位 20-部门]
+     * [10-公司 20-部门]
      */
     @Size(max = 2, message = "类型长度不能超过{max}")
     @Schema(description = "类型")

@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,11 +19,11 @@ import top.mddata.base.base.entity.BaseEntity;
 import top.mddata.base.mvcflex.controller.SuperController;
 import top.mddata.base.mvcflex.request.PageParams;
 import top.mddata.base.mvcflex.utils.WrapperUtil;
-import top.mddata.base.mybatisflex.datascope.annotation.DataScope;
 import top.mddata.console.dto.system.ConfigDto;
 import top.mddata.console.entity.system.Config;
 import top.mddata.console.query.system.ConfigQuery;
 import top.mddata.console.service.system.ConfigService;
+import top.mddata.console.vo.system.ConfigScopeVo;
 import top.mddata.console.vo.system.ConfigVo;
 
 import java.util.List;
@@ -82,12 +83,13 @@ public class ConfigController extends SuperController<ConfigService, Config> {
 
     /**
      * 分页查询系统配置。
+     * <p>
+     * 按当前用户配置范围过滤：运营机构或总公司本人查 org_id 为空的全局默认配置，
+     * 其他公司查 org_id 等于当前公司id 的配置。
      *
      * @param params 分页对象
      * @return 分页对象
      */
-    // 数据权限埋点：mdc_config 有 org_id 列，支持全五档；菜单启用数据权限后生效
-    @DataScope(code = "console:system:config", orgColumn = "org_id")
     @PostMapping("/page")
     @Operation(summary = "分页列表查询", description = "分页查询系统配置")
     @RequestLog(value = "'分页列表查询:第' + #params?.current + '页, 显示' + #params?.size + '行'", logType = RequestLog.LogType.QUERY, response = false)
@@ -97,12 +99,11 @@ public class ConfigController extends SuperController<ConfigService, Config> {
         QueryWrapper wrapper = QueryWrapper.create(entity, WrapperUtil.buildOperators(entity.getClass()));
         WrapperUtil.buildWrapperByExtra(wrapper, params.getModel(), entity.getClass());
         WrapperUtil.buildWrapperByOrder(wrapper, params, entity.getClass());
-        superService.pageAs(page, wrapper, ConfigVo.class);
-        return R.success(page);
+        return R.success(configService.pageByOrgScope(page, wrapper));
     }
 
     /**
-     * 检查参数标识是否重复
+     * 检查参数标识在当前范围内是否重复
      * @param uniqKey 标识
      * @param id 参数id
      * @return
@@ -111,7 +112,51 @@ public class ConfigController extends SuperController<ConfigService, Config> {
     @Operation(summary = "检查参数标识是否重复", description = "检查参数标识是否重复")
     @RequestLog(value = "检查参数标识是否重复", logType = RequestLog.LogType.QUERY)
     public R<Boolean> check(@RequestParam String uniqKey, @RequestParam(required = false) Long id) {
-        return R.success(superService.check(uniqKey, null, id));
+        return R.success(configService.checkInScope(uniqKey, id));
+    }
+
+    /**
+     * 查询当前用户的配置管理范围。
+     * global=true 表示运营机构或总公司本人（可管理全局默认配置，uniqKey 可修改）；
+     * global=false 表示下属公司（只能管理本公司配置，uniqKey 不可修改）
+     *
+     * @return 范围信息
+     */
+    @GetMapping("/getScope")
+    @Operation(summary = "查询配置范围", description = "查询当前用户的配置管理范围")
+    public R<ConfigScopeVo> getScope() {
+        return R.success(configService.getScope());
+    }
+
+    /**
+     * 分页查询全局默认配置（org_id 为空），供下属公司勾选导入
+     *
+     * @param params 分页对象
+     * @return 分页对象
+     */
+    @PostMapping("/defaultPage")
+    @Operation(summary = "分页查询默认配置", description = "分页查询全局默认配置，供下属公司导入")
+    @RequestLog(value = "'分页查询默认配置:第' + #params?.current + '页'", logType = RequestLog.LogType.QUERY, response = false)
+    public R<Page<ConfigVo>> defaultPage(@RequestBody @Validated PageParams<ConfigQuery> params) {
+        Page<ConfigVo> page = Page.of(params.getCurrent(), params.getSize());
+        Config entity = BeanUtil.toBean(params.getModel(), Config.class);
+        QueryWrapper wrapper = QueryWrapper.create(entity, WrapperUtil.buildOperators(entity.getClass()));
+        WrapperUtil.buildWrapperByExtra(wrapper, params.getModel(), entity.getClass());
+        WrapperUtil.buildWrapperByOrder(wrapper, params, entity.getClass());
+        return R.success(configService.defaultPage(page, wrapper));
+    }
+
+    /**
+     * 导入全局默认配置为本机构配置，已存在同参数标识的自动跳过
+     *
+     * @param ids 全局默认配置id列表
+     * @return 实际导入数量
+     */
+    @PostMapping("/importFromDefault")
+    @Operation(summary = "导入默认配置", description = "将勾选的全局默认配置复制为本机构配置")
+    @RequestLog(value = "'导入默认配置:' + #ids?.size() + '条'", logType = RequestLog.LogType.ADD)
+    public R<Long> importFromDefault(@RequestBody List<Long> ids) {
+        return R.success(configService.importFromDefault(ids));
     }
 
 }

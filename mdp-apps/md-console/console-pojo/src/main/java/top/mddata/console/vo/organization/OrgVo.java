@@ -59,7 +59,7 @@ public class OrgVo extends TreeEntity<Long, OrgVo> implements Serializable, Echo
 
     /**
      * 类型
-     * [10-单位 20-部门]
+     * [10-公司 20-部门]
      */
     @Schema(description = "类型")
     @Echo(api = EchoApi.DICT_CLASS, dictType = EchoDictType.Console.ORG_TYPE)

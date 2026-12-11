@@ -44,7 +44,7 @@ public class OrgQuery extends ExtraParams implements Serializable {
 
     /**
      * 类型
-     * [10-单位 20-部门]
+     * [10-公司 20-部门]
      */
     @Schema(description = "类型")
     private String orgType;

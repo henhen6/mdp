@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
+import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,13 +25,18 @@ import top.mddata.common.enumeration.system.DataTypeEnum;
 import top.mddata.console.entity.system.Config;
 import top.mddata.console.mapper.system.ConfigMapper;
 import top.mddata.console.service.system.ConfigService;
+import top.mddata.console.vo.system.ConfigScopeVo;
 import top.mddata.console.vo.system.ConfigVo;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 系统配置 服务层实现。
@@ -50,21 +56,21 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
     @Override
     protected Config updateBefore(Object updateDto) {
         Config sysParam = super.updateBefore(updateDto);
-
         Config old = this.getById(sysParam.getId());
-        if (!StrUtil.equals(old.getUniqKey(), sysParam.getUniqKey())) {
-            CacheKey uniqKey = ConfigUniqKeyCacheKeyBuilder.builder(old.getUniqKey());
-            cacheOps.del(uniqKey);
-        }
 
-        // 当前机构id
-        Long currentCompanyId = ContextUtil.getCurrentCompanyId();
-        if (OrgNatureEnum.OPERATIONS.eq(ContextUtil.getCurrentTopCompanyNature())) {
-            // 若顶级机构性质是运营，则参数为全局参数，不填写机构id
-            sysParam.setOrgId(null);
-        } else {
-            sysParam.setOrgId(currentCompanyId);
-        }
+        ArgumentAssert.notNull(old, "配置不存在");
+
+        Long scopeOrgId = resolveScopeOrgId();
+        // 归属校验：只允许操作自己范围内的配置，防止绕过分页限制直接改其他机构或全局的数据
+        ArgumentAssert.isTrue(Objects.equals(old.getOrgId(), scopeOrgId), "无权操作该配置");
+        // 下属公司配置来源于全局默认导入，参数标识不允许修改，避免破坏与默认配置的对应关系
+        ArgumentAssert.isTrue(scopeOrgId == null || StrUtil.equals(old.getUniqKey(), sysParam.getUniqKey()), "参数标识不允许修改");
+
+        sysParam.setOrgId(scopeOrgId);
+        // 清理旧键（uniqKey 或 orgId 变更时旧键不再有用）与新键，防止读取旧值
+        cacheOps.del(ConfigUniqKeyCacheKeyBuilder.builder(old.getUniqKey(), old.getOrgId()),
+                ConfigUniqKeyCacheKeyBuilder.builder(sysParam.getUniqKey(), sysParam.getOrgId()));
+
         // 不同的机构下，参数可以重复，取值时，优先取当前机构的
         ArgumentAssert.isFalse(check(sysParam.getUniqKey(), sysParam.getOrgId(), sysParam.getId()), "参数标识不能重复");
 
@@ -72,15 +78,17 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
     }
 
     @Override
+    protected void updateAfter(Object update, Config entity) {
+        cacheOps.del(ConfigUniqKeyCacheKeyBuilder.builder(entity.getUniqKey(), entity.getOrgId()));
+    }
+
+    @Override
     protected Config saveBefore(Object save) {
         Config sysParam = super.saveBefore(save);
-        Long currentCompanyId = ContextUtil.getCurrentCompanyId();
-        if (OrgNatureEnum.OPERATIONS.eq(ContextUtil.getCurrentTopCompanyNature())) {
-            // 若顶级机构性质是运营，则参数为全局参数，不填写机构id
-            sysParam.setOrgId(null);
-        } else {
-            sysParam.setOrgId(currentCompanyId);
-        }
+        // 运营机构或总公司本人创建的是全局默认参数；下属公司的配置入口只有导入默认配置
+        Long scopeOrgId = resolveScopeOrgId();
+        ArgumentAssert.isTrue(scopeOrgId == null, "下属公司配置请通过导入默认配置生成");
+        sysParam.setOrgId(scopeOrgId);
 
         ArgumentAssert.isFalse(check(sysParam.getUniqKey(), sysParam.getOrgId(), null), "参数标识不能重复");
 
@@ -89,15 +97,9 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
 
     @Override
     protected void saveAfter(Object save, Config entity) {
-        CacheKey key = ConfigUniqKeyCacheKeyBuilder.builder(entity.getUniqKey());
-        cacheOps.del(key);
+        cacheOps.del(ConfigUniqKeyCacheKeyBuilder.builder(entity.getUniqKey(), entity.getOrgId()));
     }
 
-    @Override
-    protected void updateAfter(Object update, Config entity) {
-        CacheKey key = ConfigUniqKeyCacheKeyBuilder.builder(entity.getUniqKey());
-        cacheOps.del(key);
-    }
 
     @Override
     @Transactional(readOnly = true)
@@ -123,11 +125,18 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
         if (CollUtil.isEmpty(sysParams)) {
             return true;
         }
+        // 归属校验：有登录上下文时只允许删除自己范围内的配置；无上下文的内部调用跳过校验
+        if (ContextUtil.getCurrentCompanyId() != null) {
+            Long scopeOrgId = resolveScopeOrgId();
+            boolean allInScope = sysParams.stream().allMatch(param -> Objects.equals(param.getOrgId(), scopeOrgId));
+            ArgumentAssert.isTrue(allInScope, "无权操作该配置");
+        }
         boolean flag = super.removeByIds(idList);
 
-        // 同时清理2种缓存
-        List<CacheKey> uniqKeyCacheKeys = sysParams.stream().map(Config::getUniqKey).map(ConfigUniqKeyCacheKeyBuilder::builder).toList();
-        cacheOps.del(uniqKeyCacheKeys);
+        // 清理机构维度的缓存键
+        List<CacheKey> orgUniqKeyCacheKeys = sysParams.stream()
+                .map(param -> ConfigUniqKeyCacheKeyBuilder.builder(param.getUniqKey(), param.getOrgId())).toList();
+        cacheOps.del(orgUniqKeyCacheKeys);
         delCache(idList);
         return flag;
     }
@@ -135,9 +144,34 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
     @Override
     @Transactional(readOnly = true)
     public Config getByUniqKey(String uniqKey) {
-        CacheKey key = ConfigUniqKeyCacheKeyBuilder.builder(uniqKey);
+        // 兼容旧签名：按当前用户配置范围取值（运营/总公司查全局默认，下属公司机构优先回退全局）；无上下文时查全局默认
+        return getByUniqKey(uniqKey, resolveScopeOrgId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Config getByUniqKey(String uniqKey, Long orgId) {
+        // 机构优先，查不到回退全局默认参数
+        Config config = getByUniqKeyAndOrg(uniqKey, orgId);
+        if (config == null && orgId != null) {
+            config = getByUniqKeyAndOrg(uniqKey, null);
+        }
+        return config;
+    }
+
+    /**
+     * 按（参数标识, 机构id）精确查询，orgId 为 null 表示全局默认参数（org_id IS NULL）
+     */
+    private Config getByUniqKeyAndOrg(String uniqKey, Long orgId) {
+        CacheKey key = ConfigUniqKeyCacheKeyBuilder.builder(uniqKey, orgId);
         CacheResult<Long> uniqKeyResult = cacheOps.get(key, k -> {
-            Config param = this.getOne(new QueryWrapper().eq(Config::getUniqKey, uniqKey));
+            QueryWrapper wrapper = new QueryWrapper().eq(Config::getUniqKey, uniqKey);
+            if (orgId == null) {
+                wrapper.isNull(Config::getOrgId);
+            } else {
+                wrapper.eq(Config::getOrgId, orgId);
+            }
+            Config param = this.getOne(wrapper);
             return param != null ? param.getId() : null;
         });
         Long id = Convert.toLong(uniqKeyResult.getValue());
@@ -148,14 +182,26 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
     @Override
     @Transactional(readOnly = true)
     public ConfigVo getConfig(String uniqKey) {
-        Config sysParam = getByUniqKey(uniqKey);
+        return getConfig(resolveScopeOrgId(), uniqKey);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ConfigVo getConfig(Long orgId, String uniqKey) {
+        Config sysParam = getByUniqKey(uniqKey, orgId);
         return BeanUtil.toBean(sysParam, ConfigVo.class);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Long getLong(String uniqKey, Long defaultValue) {
-        Config sysParam = getByUniqKey(uniqKey);
+        return getLong(resolveScopeOrgId(), uniqKey, defaultValue);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Long getLong(Long orgId, String uniqKey, Long defaultValue) {
+        Config sysParam = getByUniqKey(uniqKey, orgId);
         if (sysParam == null) {
             return defaultValue;
         }
@@ -167,7 +213,13 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
     @Override
     @Transactional(readOnly = true)
     public Integer getInteger(String uniqKey, Integer defaultValue) {
-        Config sysParam = getByUniqKey(uniqKey);
+        return getInteger(resolveScopeOrgId(), uniqKey, defaultValue);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Integer getInteger(Long orgId, String uniqKey, Integer defaultValue) {
+        Config sysParam = getByUniqKey(uniqKey, orgId);
         if (sysParam == null) {
             return defaultValue;
         }
@@ -179,7 +231,13 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
     @Override
     @Transactional(readOnly = true)
     public String getString(String uniqKey, String defaultValue) {
-        Config sysParam = getByUniqKey(uniqKey);
+        return getString(resolveScopeOrgId(), uniqKey, defaultValue);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String getString(Long orgId, String uniqKey, String defaultValue) {
+        Config sysParam = getByUniqKey(uniqKey, orgId);
         if (sysParam == null) {
             return defaultValue;
         }
@@ -191,7 +249,13 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
     @Override
     @Transactional(readOnly = true)
     public Boolean getBoolean(String uniqKey, Boolean defaultValue) {
-        Config sysParam = getByUniqKey(uniqKey);
+        return getBoolean(resolveScopeOrgId(), uniqKey, defaultValue);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Boolean getBoolean(Long orgId, String uniqKey, Boolean defaultValue) {
+        Config sysParam = getByUniqKey(uniqKey, orgId);
         if (sysParam == null) {
             return defaultValue;
         }
@@ -226,5 +290,109 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
     @Transactional(readOnly = true)
     public List<Config> listWithPermission(QueryWrapper queryWrapper) {
         return getMapper().selectListByQuery(queryWrapper);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ConfigVo> pageByOrgScope(Page<ConfigVo> page, QueryWrapper queryWrapper) {
+        applyScopeCondition(queryWrapper);
+        return pageAs(page, queryWrapper, ConfigVo.class);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ConfigVo> defaultPage(Page<ConfigVo> page, QueryWrapper queryWrapper) {
+        queryWrapper.isNull(Config::getOrgId);
+        return pageAs(page, queryWrapper, ConfigVo.class);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ConfigScopeVo getScope() {
+        Long scopeOrgId = resolveScopeOrgId();
+        return new ConfigScopeVo().setGlobal(scopeOrgId == null).setOrgId(scopeOrgId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Boolean checkInScope(String uniqKey, Long id) {
+        return check(uniqKey, resolveScopeOrgId(), id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long importFromDefault(List<Long> ids) {
+        ArgumentAssert.notEmpty(ids, "请选择要导入的配置");
+        Long scopeOrgId = resolveScopeOrgId();
+        ArgumentAssert.notNull(scopeOrgId, "当前账号为全局配置管理范围，无需导入");
+
+        List<Config> defaults = listByIds(ids).stream()
+                // 只允许复制全局默认配置，防止携带其他机构的id越权复制
+                .filter(param -> param.getOrgId() == null).toList();
+        if (CollUtil.isEmpty(defaults)) {
+            return 0L;
+        }
+        List<String> uniqKeys = defaults.stream().map(Config::getUniqKey).toList();
+        Set<String> existingKeys = listAs(QueryWrapper.create().eq(Config::getOrgId, scopeOrgId).in(Config::getUniqKey, uniqKeys), Config.class)
+                .stream().map(Config::getUniqKey).collect(Collectors.toSet());
+
+        List<Config> newConfigs = defaults.stream()
+                .filter(param -> !existingKeys.contains(param.getUniqKey()))
+                .map(source -> copyForOrg(source, scopeOrgId)).toList();
+        if (CollUtil.isEmpty(newConfigs)) {
+            return 0L;
+        }
+        // saveBatch 不走 saveBefore/saveAfter 钩子，审计字段在 copyForOrg 中手动填充
+        saveBatch(newConfigs, newConfigs.size());
+        // 清理本公司维度的缓存占位，让新配置立即可读
+        List<CacheKey> cacheKeys = newConfigs.stream()
+                .map(param -> ConfigUniqKeyCacheKeyBuilder.builder(param.getUniqKey(), scopeOrgId)).toList();
+        cacheOps.del(cacheKeys);
+        return (long) newConfigs.size();
+    }
+
+    /**
+     * 解析当前用户的配置范围机构id。
+     * 运营机构或总公司本人（性质1且当前公司即顶级公司）返回 null 表示全局范围；
+     * 下属公司返回当前公司id；无登录上下文（后台任务、内部调用）返回 null，按全局默认处理
+     */
+    private Long resolveScopeOrgId() {
+        Long companyId = ContextUtil.getCurrentCompanyId();
+        if (companyId == null) {
+            return null;
+        }
+        // 公司性质冗余在登录上下文（TokenContextFilter 设置），当前公司id等于顶级公司id即总公司本人
+        Integer companyNature = ContextUtil.getCurrentCompanyNature();
+        boolean global = OrgNatureEnum.OPERATIONS.eq(companyNature)
+                         || (OrgNatureEnum.HEAD_COMPANY.eq(companyNature) && companyId.equals(ContextUtil.getCurrentTopCompanyId()));
+        return global ? null : companyId;
+    }
+
+    /**
+     * 为查询条件追加配置范围过滤：全局范围查 org_id 为空，下属公司查 org_id = 当前公司id
+     */
+    private void applyScopeCondition(QueryWrapper queryWrapper) {
+        Long scopeOrgId = resolveScopeOrgId();
+        if (scopeOrgId == null) {
+            queryWrapper.isNull(Config::getOrgId);
+        } else {
+            queryWrapper.eq(Config::getOrgId, scopeOrgId);
+        }
+    }
+
+    /**
+     * 复制全局默认配置为本机构配置，主键与审计字段重新填充
+     */
+    private Config copyForOrg(Config source, Long scopeOrgId) {
+        Config copy = BeanUtil.toBean(source, Config.class);
+        copy.setId(null);
+        copy.setOrgId(scopeOrgId);
+        copy.setCreatedBy(ContextUtil.getUserId());
+        copy.setCreatedAt(LocalDateTime.now());
+        copy.setUpdatedBy(null);
+        copy.setUpdatedAt(null);
+        copy.setDeletedBy(null);
+        copy.setDeletedAt(null);
+        return copy;
     }
 }
