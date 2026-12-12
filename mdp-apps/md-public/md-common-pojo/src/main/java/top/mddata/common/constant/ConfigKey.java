@@ -7,11 +7,6 @@ package top.mddata.common.constant;
  * @since 2025/10/20 23:46
  */
 public interface ConfigKey {
-    /**
-     * 是否禁止新增修改数据，演示环境专用
-     */
-    String NOT_ALLOW_WRITE = "NOT_ALLOW_WRITE";
-
     interface Console {
         /** 消息管理页发送消息使用的内置模版 */
         String MESSAGE_NOTICE = "NOTICE";

@@ -1,7 +1,9 @@
 package top.mddata.console.vo.system;
 
+import com.mybatisflex.annotation.Column;
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.Table;
+import com.mybatisflex.core.handler.Fastjson2TypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,8 +11,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import top.mddata.console.entity.system.base.ConfigBase;
+import top.mddata.console.dto.system.ConfigOptionDto;
 
 import java.io.Serial;
+import java.util.List;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -71,6 +75,16 @@ public class ConfigVo implements Serializable {
     @Schema(description = "数据类型")
     private String dataType;
 
+    @Schema(description = "输入组件")
+    private String component;
+
+    /**
+     * pageAs 的 Row 映射依赖此注解将 DB 中的 JSON 字符串转为 List，须与 ConfigBase 保持一致
+     */
+    @Column(typeHandler = Fastjson2TypeHandler.class)
+    @Schema(description = "可选值")
+    private List<ConfigOptionDto> options;
+
     /**
      * 状态
      * [1-启用 0-禁用]
@@ -81,6 +95,9 @@ public class ConfigVo implements Serializable {
     /**
      * 备注
      */
+    @Schema(description = "配置说明")
+    private String description;
+
     @Schema(description = "备注")
     private String remark;
 

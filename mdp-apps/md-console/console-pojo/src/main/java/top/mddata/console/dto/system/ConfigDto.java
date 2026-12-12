@@ -13,6 +13,7 @@ import top.mddata.base.base.entity.BaseEntity;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 系统配置 DTO（写入方法入参）。
@@ -79,11 +80,33 @@ public class ConfigDto implements Serializable {
     private String dataType;
 
     /**
+     * 输入组件
+     * [Input/Textarea/InputNumber/Switch/Checkbox/RadioGroup/Select]
+     * 为空时按数据类型默认：1-Input 2-InputNumber 3-RadioGroup；Switch/Checkbox 仅布尔类型可用
+     */
+    @Schema(description = "输入组件")
+    private String component;
+
+    /**
+     * 可选值（JSON 数组）
+     * [{"label":"显示名","value":"值"}] 组件为 RadioGroup/Select 时必填且至少 1 项
+     */
+    @Schema(description = "可选值")
+    private List<ConfigOptionDto> options;
+
+    /**
      * 状态
      * [1-启用 0-禁用]
      */
     @Schema(description = "状态")
     private Boolean state;
+
+    /**
+     * 配置说明（配置中心 description 位置展示）
+     */
+    @Size(max = 512, message = "配置说明长度不能超过{max}")
+    @Schema(description = "配置说明")
+    private String description;
 
     /**
      * 备注

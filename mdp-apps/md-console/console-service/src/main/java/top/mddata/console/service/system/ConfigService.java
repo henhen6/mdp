@@ -3,6 +3,7 @@ package top.mddata.console.service.system;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import top.mddata.base.mvcflex.service.SuperService;
+import top.mddata.console.dto.system.ConfigValueUpdateDto;
 import top.mddata.console.entity.system.Config;
 import top.mddata.console.vo.system.ConfigScopeVo;
 import top.mddata.console.vo.system.ConfigVo;
@@ -176,6 +177,14 @@ public interface ConfigService extends SuperService<Config> {
      *
      * @return 范围信息
      */
+    /**
+     * 配置中心批量更新配置值（仅更新 value，配置行由系统配置页管理）
+     *
+     * @param list 配置值列表
+     * @return 是否全部成功
+     */
+    Boolean batchUpdateValue(List<ConfigValueUpdateDto> list);
+
     ConfigScopeVo getScope();
 
     /**

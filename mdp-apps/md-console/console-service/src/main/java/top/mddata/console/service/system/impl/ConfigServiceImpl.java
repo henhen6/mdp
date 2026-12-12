@@ -22,6 +22,7 @@ import top.mddata.common.cache.console.system.ConfigCacheKeyBuilder;
 import top.mddata.common.cache.console.system.ConfigUniqKeyCacheKeyBuilder;
 import top.mddata.common.enumeration.organization.OrgNatureEnum;
 import top.mddata.common.enumeration.system.DataTypeEnum;
+import top.mddata.console.dto.system.ConfigValueUpdateDto;
 import top.mddata.console.entity.system.Config;
 import top.mddata.console.mapper.system.ConfigMapper;
 import top.mddata.console.service.system.ConfigService;
@@ -30,12 +31,14 @@ import top.mddata.console.vo.system.ConfigVo;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -80,6 +83,55 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
     @Override
     protected void updateAfter(Object update, Config entity) {
         cacheOps.del(ConfigUniqKeyCacheKeyBuilder.builder(entity.getUniqKey(), entity.getOrgId()));
+    }
+
+    /**
+     * 配置中心批量更新配置值：仅允许修改 value，其余字段保持原值。
+     * 批量查询 + 批量更新，避免循环查库；updateBatch 不走 updateBefore/updateAfter 钩子，
+     * 更新后需批量淘汰机构维度与 id 维度缓存
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean batchUpdateValue(List<ConfigValueUpdateDto> list) {
+        if (CollUtil.isEmpty(list)) {
+            return true;
+        }
+        // @Validated 对 List 泛型元素的校验注解不生效，这里兜底校验必填项
+        for (ConfigValueUpdateDto dto : list) {
+            ArgumentAssert.notNull(dto.getId(), "请填写参数ID");
+            ArgumentAssert.notEmpty(dto.getValue(), "请填写参数值");
+        }
+
+        List<Long> ids = list.stream().map(ConfigValueUpdateDto::getId).distinct().toList();
+        Map<Long, Config> oldMap = listByIds(ids).stream()
+                .collect(Collectors.toMap(Config::getId, Function.identity()));
+        ArgumentAssert.isTrue(oldMap.keySet().containsAll(ids), "部分配置不存在: " + ids);
+
+        Long scopeOrgId = resolveScopeOrgId();
+        // 归属校验：与单条 updateBefore 一致，只允许修改自己范围内的配置
+        boolean allInScope = oldMap.values().stream()
+                .allMatch(old -> Objects.equals(old.getOrgId(), scopeOrgId));
+        ArgumentAssert.isTrue(allInScope, "无权操作该配置");
+
+        Map<Long, ConfigValueUpdateDto> dtoMap = list.stream()
+                .collect(Collectors.toMap(ConfigValueUpdateDto::getId, Function.identity(), (a, b) -> b));
+        // 仅设置 id 与 value：updateBatch(ignoreNulls=true) 生成的 SQL 只更新 value 与审计字段
+        List<Config> updateList = new ArrayList<>(ids.size());
+        List<CacheKey> cacheKeys = new ArrayList<>(ids.size());
+        for (Long id : ids) {
+            Config old = oldMap.get(id);
+            Config update = new Config();
+            update.setId(id);
+            update.setValue(dtoMap.get(id).getValue());
+            updateList.add(update);
+            cacheKeys.add(ConfigUniqKeyCacheKeyBuilder.builder(old.getUniqKey(), old.getOrgId()));
+        }
+        this.updateBatch(updateList, true);
+
+        // 批量淘汰机构维度与 id 维度缓存，防止读到旧值
+        cacheOps.del(cacheKeys);
+        delCache(ids);
+        return true;
     }
 
     @Override
@@ -312,6 +364,8 @@ public class ConfigServiceImpl extends SuperServiceImpl<ConfigMapper, Config> im
         Long scopeOrgId = resolveScopeOrgId();
         return new ConfigScopeVo().setGlobal(scopeOrgId == null).setOrgId(scopeOrgId);
     }
+
+
 
     @Override
     @Transactional(readOnly = true)
