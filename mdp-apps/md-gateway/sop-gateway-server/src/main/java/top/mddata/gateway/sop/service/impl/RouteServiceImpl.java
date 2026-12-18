@@ -1,6 +1,5 @@
 package top.mddata.gateway.sop.service.impl;
 
-import cn.hutool.extra.spring.SpringUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.gitee.sop.support.constant.SopConstants;
@@ -23,6 +22,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 import org.springframework.web.multipart.MultipartFile;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.gateway.sop.common.ApiDto;
 import top.mddata.gateway.sop.common.AppDto;
 import top.mddata.gateway.sop.common.ParamInfoDto;
@@ -87,6 +87,8 @@ public class RouteServiceImpl implements RouteService {
     private ApplicationContext applicationContext;
     @Resource
     private Environment environment;
+    @Resource
+    private EventPublisher eventPublisher;
 
     @Override
     public Response route(ApiRequestContext apiRequestContext) {
@@ -126,7 +128,7 @@ public class RouteServiceImpl implements RouteService {
         } finally {
             if (apiCallLog != null) {
                 try {
-                    SpringUtil.publishEvent(new CallLogEvent(apiCallLog));
+                    eventPublisher.publish(new CallLogEvent(apiCallLog));
                 } catch (Exception e) {
                     // 双保险：即使事件发布失败（如异步队列拒绝策略变更），也不能影响业务响应
                     log.error("发布调用日志事件失败, callLogId={}", apiCallLog.getId(), e);

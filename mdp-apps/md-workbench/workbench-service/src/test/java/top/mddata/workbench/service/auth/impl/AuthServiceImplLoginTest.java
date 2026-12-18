@@ -6,7 +6,6 @@ import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.dev33.satoken.temp.SaTempUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +13,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import top.mddata.base.base.R;
 import top.mddata.base.cache.repository.CacheOps;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.common.constant.DefValConstants;
 import top.mddata.common.entity.User;
 import top.mddata.common.properties.SystemProperties;
@@ -63,33 +63,32 @@ class AuthServiceImplLoginTest {
     private SaTokenConfig saTokenConfig;
     private SsoUserService ssoUserService;
     private AccountAuthenticator accountAuthenticator;
+    private EventPublisher eventPublisher;
     private AuthServiceImpl authService;
 
     private MockedStatic<StpUtil> stpMock;
     private MockedStatic<SaTempUtil> saTempMock;
-    private MockedStatic<SpringUtil> springMock;
 
     @BeforeEach
     void setUp() {
         saTokenConfig = mock(SaTokenConfig.class);
         ssoUserService = mock(SsoUserService.class);
         accountAuthenticator = mock(AccountAuthenticator.class);
+        eventPublisher = mock(EventPublisher.class);
         authService = new AuthServiceImpl(mock(SystemProperties.class), saTokenConfig,
                 mock(CacheOps.class), ssoUserService, mock(UserFacade.class), mock(MsgFacade.class),
                 mock(WxMaAuthService.class), accountAuthenticator,
                 mock(TwoFactorAuthService.class),
-                mock(TwoFactorOtpService.class));
+                mock(TwoFactorOtpService.class), eventPublisher);
 
         stpMock = mockStatic(StpUtil.class);
         saTempMock = mockStatic(SaTempUtil.class);
-        springMock = mockStatic(SpringUtil.class);
     }
 
     @AfterEach
     void tearDown() {
         stpMock.close();
         saTempMock.close();
-        springMock.close();
     }
 
     @Test
@@ -195,8 +194,8 @@ class AuthServiceImplLoginTest {
 
     private LoginLogDto captureLoginEvent() {
         ArgumentCaptor<LoginEvent> eventCaptor = ArgumentCaptor.forClass(LoginEvent.class);
-        springMock.verify(() -> SpringUtil.publishEvent(eventCaptor.capture()));
-        return (LoginLogDto) eventCaptor.getValue().getSource();
+        verify(eventPublisher).publish(eventCaptor.capture());
+        return eventCaptor.getValue().getSource();
     }
 
     private User user() {

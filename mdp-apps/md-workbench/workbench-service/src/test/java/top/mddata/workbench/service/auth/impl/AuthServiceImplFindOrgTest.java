@@ -3,6 +3,7 @@ package top.mddata.workbench.service.auth.impl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import top.mddata.base.cache.repository.CacheOps;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.common.entity.Org;
 import top.mddata.common.entity.User;
 import top.mddata.common.properties.SystemProperties;
@@ -51,7 +52,7 @@ class AuthServiceImplFindOrgTest {
                 mock(CacheOps.class), ssoUserService, mock(UserFacade.class), mock(MsgFacade.class),
                 mock(WxMaAuthService.class), mock(AccountAuthenticator.class),
                 mock(TwoFactorAuthService.class),
-                mock(TwoFactorOtpService.class));
+                mock(TwoFactorOtpService.class), mock(EventPublisher.class));
     }
 
     private Org company(Long id, String treePath) {

@@ -23,6 +23,11 @@
             <artifactId>workbench-service</artifactId>
             <version>${revision}</version>
         </dependency>
+        <!-- 统一事件契约：登录事件经 EventPublisher 发布 -->
+        <dependency>
+            <groupId>top.mddata.base</groupId>
+            <artifactId>md-event-api</artifactId>
+        </dependency>
 
         <!-- 自定义扩展插件：整合SSO服务端 -->
         <dependency>

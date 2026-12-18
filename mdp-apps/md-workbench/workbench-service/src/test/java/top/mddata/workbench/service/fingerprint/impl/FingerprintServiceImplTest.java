@@ -21,6 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import top.mddata.base.cache.repository.CacheOps;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.exception.BizException;
 import top.mddata.base.model.cache.CacheKey;
 import top.mddata.base.util.ContextUtil;
@@ -78,6 +79,7 @@ class FingerprintServiceImplTest {
     private SsoUserService ssoUserService;
     private LoginSessionService loginSessionService;
     private Map<String, LoginStrategy> loginStrategy;
+    private EventPublisher eventPublisher;
     private FingerprintServiceImpl service;
 
     @BeforeEach
@@ -94,8 +96,9 @@ class FingerprintServiceImplTest {
         loginSessionService = mock(LoginSessionService.class);
         loginStrategy = mock(Map.class);
         when(loginStrategy.get("USERNAME")).thenReturn(mock(UsernameLoginStrategyImpl.class));
+        eventPublisher = mock(EventPublisher.class);
         service = new FingerprintServiceImpl(relyingParty, properties, ssoUserService,
-                loginSessionService, loginStrategy, mapper, cacheOps);
+                loginSessionService, loginStrategy, eventPublisher, mapper, cacheOps);
     }
 
     @Test

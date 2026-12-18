@@ -3,7 +3,6 @@ package top.mddata.console.service.message.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.alibaba.fastjson2.JSON;
 import com.mybatisflex.core.util.UpdateEntity;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tech.powerjob.common.response.ResultDTO;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.mvcflex.service.impl.SuperServiceImpl;
 import top.mddata.console.config.PowerJobClientHolder;
 import top.mddata.base.util.ContextUtil;
@@ -18,6 +18,7 @@ import top.mddata.base.utils.ArgumentAssert;
 import top.mddata.common.constant.ConfigKey;
 import top.mddata.common.constant.FileObjectType;
 import top.mddata.console.config.PowerJobServerProperties;
+import top.mddata.console.dto.message.MsgSendEventPayload;
 import top.mddata.console.dto.message.MsgSendDto;
 import top.mddata.console.dto.message.MsgSendMailDto;
 import top.mddata.console.dto.message.MsgSendNoticeDto;
@@ -36,7 +37,6 @@ import top.mddata.console.service.message.MsgTaskRecipientService;
 import top.mddata.console.service.message.MsgTaskService;
 import top.mddata.console.service.message.MsgTemplateService;
 import top.mddata.console.service.message.event.MsgSendEvent;
-import top.mddata.console.service.message.event.dto.MsgSendEventDto;
 import top.mddata.console.service.system.ConfigService;
 import top.mddata.console.service.system.FileService;
 
@@ -64,6 +64,7 @@ public class MsgTaskServiceImpl extends SuperServiceImpl<MsgTaskMapper, MsgTask>
     private final FileService fileService;
     private final PowerJobClientHolder powerJobClientHolder;
     private final PowerJobServerProperties powerJobServerProperties;
+    private final EventPublisher eventPublisher;
 
     @Override
     protected MsgTask saveBefore(Object save) {
@@ -196,11 +197,9 @@ public class MsgTaskServiceImpl extends SuperServiceImpl<MsgTaskMapper, MsgTask>
             // 定时发送：提交 PowerJob 延迟实例，到点由 worker-server 的 MsgTaskSendProcessor 执行
             submitTimingJob(entity.getId(), data.getScheduledSendTime());
         } else {
-            // 执行发送
-            MsgSendEventDto dto = new MsgSendEventDto();
-            // 一定要调用copy方法写入线程参数
-            dto.setMsgTaskId(entity.getId()).copy();
-            SpringUtil.publishEvent(new MsgSendEvent(dto));
+            // 执行发送：由统一事件传输在事务提交后投递
+            MsgSendEventPayload payload = new MsgSendEventPayload().setMsgTaskId(entity.getId());
+            eventPublisher.publish(new MsgSendEvent(payload));
         }
 
         return true;
@@ -290,11 +289,9 @@ public class MsgTaskServiceImpl extends SuperServiceImpl<MsgTaskMapper, MsgTask>
             // 定时发送：提交 PowerJob 延迟实例，到点由 worker-server 的 MsgTaskSendProcessor 执行
             submitTimingJob(entity.getId(), data.getScheduledSendTime());
         } else {
-            // 执行发送
-            MsgSendEventDto dto = new MsgSendEventDto();
-            // 一定要调用copy方法写入线程参数
-            dto.setMsgTaskId(entity.getId()).copy();
-            SpringUtil.publishEvent(new MsgSendEvent(dto));
+            // 执行发送：由统一事件传输在事务提交后投递
+            MsgSendEventPayload payload = new MsgSendEventPayload().setMsgTaskId(entity.getId());
+            eventPublisher.publish(new MsgSendEvent(payload));
         }
 
         return entity.getId();

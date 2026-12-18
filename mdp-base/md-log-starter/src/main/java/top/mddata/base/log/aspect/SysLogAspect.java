@@ -7,7 +7,6 @@ import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.URLUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.alibaba.fastjson2.JSON;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.ServletRequest;
@@ -32,6 +31,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import top.mddata.base.annotation.log.RequestLog;
 import top.mddata.base.base.R;
 import top.mddata.base.constant.ContextConstants;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.log.event.SysLogEvent;
 import top.mddata.base.log.properties.OptLogProperties;
 import top.mddata.base.log.util.LogUtil;
@@ -60,6 +60,7 @@ public class SysLogAspect {
     private static final ThreadLocal<OptLogDTO> THREAD_LOCAL = new ThreadLocal<>();
     private static final String FORM_DATA_CONTENT_TYPE = "multipart/form-data";
     private final OptLogProperties properties;
+    private final EventPublisher eventPublisher;
     /**
      * 用于SpEL表达式解析.
      */
@@ -73,8 +74,9 @@ public class SysLogAspect {
      */
     private final DefaultParameterNameDiscoverer parameterNameDiscoverer = new DefaultParameterNameDiscoverer();
 
-    public SysLogAspect(OptLogProperties properties) {
+    public SysLogAspect(OptLogProperties properties, EventPublisher eventPublisher) {
         this.properties = properties;
+        this.eventPublisher = eventPublisher;
     }
 
     /***
@@ -298,7 +300,7 @@ public class SysLogAspect {
     private void publishEvent(OptLogDTO sysLog) {
         sysLog.setFinishTime(LocalDateTime.now());
         sysLog.setConsumingTime(sysLog.getStartTime().until(sysLog.getFinishTime(), ChronoUnit.MILLIS));
-        SpringUtil.publishEvent(new SysLogEvent(sysLog));
+        eventPublisher.publish(new SysLogEvent(sysLog));
         THREAD_LOCAL.remove();
     }
 

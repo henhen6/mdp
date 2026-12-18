@@ -33,6 +33,9 @@
         <snappy-java.version>1.1.10.11</snappy-java.version>
         <sentinel.version>1.8.6</sentinel.version>
 
+        <!-- 事件运输：RocketMQ 原生客户端，刻意不引入 rocketmq-spring-boot-starter 以免污染 Spring 版本 -->
+        <rocketmq-client.version>5.5.1</rocketmq-client.version>
+
         <spring-boot-admin.version>3.5.11</spring-boot-admin.version>
         <dockerfile-maven-plugin.version>1.4.12</dockerfile-maven-plugin.version>
         <maven.compiler.source>17</maven.compiler.source>

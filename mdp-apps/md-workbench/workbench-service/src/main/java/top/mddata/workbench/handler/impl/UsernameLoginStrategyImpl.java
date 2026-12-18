@@ -3,10 +3,10 @@ package top.mddata.workbench.handler.impl;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.exception.BizException;
 import top.mddata.base.exception.code.ExceptionCode;
 import top.mddata.base.utils.DateUtils;
@@ -40,6 +40,7 @@ public class UsernameLoginStrategyImpl implements LoginStrategy {
     protected final SystemProperties systemProperties;
     protected final SsoUserService ssoUserService;
     protected final ConfigFacade configFacade;
+    protected final EventPublisher eventPublisher;
 
     @Override
     public void checkParam(LoginDto login) {
@@ -83,7 +84,7 @@ public class UsernameLoginStrategyImpl implements LoginStrategy {
                 String msg = StrUtil.format("密码连续输错次数已超过最大限制：{}次,用户将被锁定至: {}", maxPasswordErrorNum, DateUtils.format(passwordErrorLockExpireTime));
                 LoginLogDto dto = LoginLogDto.failByCheck(login.getAuthType(), login.getDeviceInfo(), user.getUsername(), msg)
                         .setAppKey(DefValConstants.WORKBENCH_APP_KEY).setAppName(DefValConstants.WORKBENCH_APP_NAME);
-                SpringUtil.publishEvent(new LoginEvent(dto));
+                eventPublisher.publish(new LoginEvent(dto));
                 throw new BizException(msg);
             }
         }
@@ -99,7 +100,7 @@ public class UsernameLoginStrategyImpl implements LoginStrategy {
             // 密码错误事件
             LoginLogDto dto = LoginLogDto.failByCheck(login.getAuthType(), login.getDeviceInfo(), user.getUsername(), msg)
                     .setPasswordError(true).setAppKey(DefValConstants.WORKBENCH_APP_KEY).setAppName(DefValConstants.WORKBENCH_APP_NAME);
-            SpringUtil.publishEvent(new LoginEvent(dto));
+            eventPublisher.publish(new LoginEvent(dto));
             throw new BizException(msg);
         }
 
@@ -122,7 +123,7 @@ public class UsernameLoginStrategyImpl implements LoginStrategy {
             LoginLogDto dto = LoginLogDto.failByCheck(login.getAuthType(), login.getDeviceInfo(), user.getUsername(), msg)
                     .setAppKey(DefValConstants.WORKBENCH_APP_KEY)
                     .setAppName(DefValConstants.WORKBENCH_APP_NAME);
-            SpringUtil.publishEvent(new LoginEvent(dto));
+            eventPublisher.publish(new LoginEvent(dto));
             throw BizException.wrap(ExceptionCode.PASSWORD_EXPIRED);
         }
     }
@@ -146,7 +147,7 @@ public class UsernameLoginStrategyImpl implements LoginStrategy {
             String msg = "您已被禁用，请联系管理员开通账号！";
             LoginLogDto dto = LoginLogDto.failByCheck(login.getAuthType(), login.getDeviceInfo(), user.getUsername(), msg)
                     .setAppKey(DefValConstants.WORKBENCH_APP_KEY).setAppName(DefValConstants.WORKBENCH_APP_NAME);
-            SpringUtil.publishEvent(new LoginEvent(dto));
+            eventPublisher.publish(new LoginEvent(dto));
             throw new BizException(msg);
         }
     }

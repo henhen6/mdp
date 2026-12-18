@@ -14,7 +14,6 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.alibaba.fastjson2.JSON;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import top.mddata.base.annotation.log.RequestLog;
 import top.mddata.base.base.R;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.utils.IpUtil;
 import top.mddata.common.constant.DefValConstants;
 import top.mddata.open.facade.admin.AppFacade;
@@ -58,6 +58,7 @@ public class SsoServerController {
 
     @Autowired
     private AppFacade appFacade;
+    private final EventPublisher eventPublisher;
 
     @Operation(summary = "根据客户端编码获取客户端的重定向地址", description = "根据客户端编码获取客户端的重定向地址")
     @PostMapping("/anyUser/sso/getRedirectUrl")
@@ -121,7 +122,7 @@ public class SsoServerController {
             dto.setAppName(app.getName());
         }
         dto.setAppRedirect(redirect);
-        SpringUtil.publishEvent(new LoginEvent(dto));
+        eventPublisher.publish(new LoginEvent(dto));
         return result;
     }
 
@@ -246,7 +247,7 @@ public class SsoServerController {
         dto.setUserId(Convert.toLong(loginId));
         dto.setAppKey(appKey);
         dto.setAppName(appName);
-        SpringUtil.publishEvent(new LoginEvent(dto));
+        eventPublisher.publish(new LoginEvent(dto));
     }
 
 }

@@ -8,7 +8,6 @@ import cn.dev33.satoken.util.SaFoxUtil;
 import cn.dev33.satoken.util.SaResult;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.alibaba.fastjson2.JSON;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import top.mddata.base.annotation.log.RequestLog;
 import top.mddata.base.base.R;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.open.facade.admin.AppFacade;
 import top.mddata.open.vo.admin.AppVo;
 import top.mddata.workbench.dto.LoginLogDto;
@@ -42,6 +42,8 @@ public class SsoClientController {
 
     private final AuthService authService;
     private final AppFacade appFacade;
+    /** 登录/退出日志经统一事件运输发布 */
+    private final EventPublisher eventPublisher;
 
     /**
      * 获取SSO服务端登录地址
@@ -176,7 +178,7 @@ public class SsoClientController {
         if (appResult.getIsSuccess() && appResult.getData() != null) {
             dto.setAppName(appResult.getData().getName());
         }
-        SpringUtil.publishEvent(new LoginEvent(dto));
+        eventPublisher.publish(new LoginEvent(dto));
     }
 
 

@@ -68,6 +68,12 @@
             <artifactId>md-all-boot</artifactId>
         </dependency>
 
+        <!-- 统一事件：Spring 本地运输实现 -->
+        <dependency>
+            <groupId>top.mddata.base</groupId>
+            <artifactId>md-event-spring-impl</artifactId>
+        </dependency>
+
         <!-- 文件存储 -->
         <dependency>
             <groupId>org.dromara.x-file-storage</groupId>

@@ -1,11 +1,11 @@
 package top.mddata.workbench.handler.impl;
 
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import top.mddata.base.cache.redis.CacheResult;
 import top.mddata.base.cache.repository.CacheOps;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.exception.BizException;
 import top.mddata.base.model.cache.CacheKey;
 import top.mddata.base.utils.StrHelper;
@@ -31,8 +31,8 @@ public class EmailLoginStrategyImpl extends UsernameLoginStrategyImpl {
     public static final String GRANT_TYPE = "EMAIL";
     private final CacheOps cacheOps;
 
-    public EmailLoginStrategyImpl(CacheOps cacheOps, SystemProperties systemProperties, SsoUserService ssoUserService, ConfigFacade configFacade) {
-        super(systemProperties, ssoUserService, configFacade);
+    public EmailLoginStrategyImpl(CacheOps cacheOps, SystemProperties systemProperties, SsoUserService ssoUserService, ConfigFacade configFacade, EventPublisher eventPublisher) {
+        super(systemProperties, ssoUserService, configFacade, eventPublisher);
         this.cacheOps = cacheOps;
     }
 
@@ -53,7 +53,7 @@ public class EmailLoginStrategyImpl extends UsernameLoginStrategyImpl {
                 String msg = "验证码已过期";
                 LoginLogDto dto = LoginLogDto.failByCheck(login.getAuthType(), login.getDeviceInfo(), login.getUsername(), msg)
                         .setAppKey(DefValConstants.WORKBENCH_APP_KEY).setAppName(DefValConstants.WORKBENCH_APP_NAME);
-                SpringUtil.publishEvent(new LoginEvent(dto));
+                eventPublisher.publish(new LoginEvent(dto));
                 throw new BizException(msg);
             }
             if (!StrUtil.equalsIgnoreCase(code.getValue(), login.getCode())) {
@@ -61,7 +61,7 @@ public class EmailLoginStrategyImpl extends UsernameLoginStrategyImpl {
                 // 登录时，默认是默认应用 工作台
                 LoginLogDto dto = LoginLogDto.failByCheck(login.getAuthType(), login.getDeviceInfo(), login.getUsername(), msg)
                         .setAppKey(DefValConstants.WORKBENCH_APP_KEY).setAppName(DefValConstants.WORKBENCH_APP_NAME);
-                SpringUtil.publishEvent(new LoginEvent(dto));
+                eventPublisher.publish(new LoginEvent(dto));
                 throw new BizException(msg);
             }
             cacheOps.del(cacheKey);

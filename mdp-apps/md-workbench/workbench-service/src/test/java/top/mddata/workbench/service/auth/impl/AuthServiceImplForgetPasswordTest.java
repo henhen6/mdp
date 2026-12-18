@@ -4,6 +4,7 @@ import cn.dev33.satoken.config.SaTokenConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import top.mddata.base.cache.repository.CacheOps;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.exception.ArgumentException;
 import top.mddata.common.cache.workbench.TwoFactorCacheKeyBuilder;
 import top.mddata.common.entity.User;
@@ -47,7 +48,7 @@ class AuthServiceImplForgetPasswordTest {
         authService = new AuthServiceImpl(mock(SystemProperties.class), mock(SaTokenConfig.class),
                 mock(CacheOps.class), ssoUserService, mock(UserFacade.class), mock(MsgFacade.class),
                 mock(WxMaAuthService.class), mock(AccountAuthenticator.class),
-                mock(TwoFactorAuthService.class), twoFactorOtpService);
+                mock(TwoFactorAuthService.class), twoFactorOtpService, mock(EventPublisher.class));
     }
 
     private ForgetPasswordByCodeDto buildDto(String account, String code, String password,

@@ -50,6 +50,11 @@
             <groupId>top.mddata.base</groupId>
             <artifactId>md-json-starter</artifactId>
         </dependency>
+        <!-- 统一事件：Spring 本地运输实现 -->
+        <dependency>
+            <groupId>top.mddata.base</groupId>
+            <artifactId>md-event-spring-impl</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>top.mddata.base</groupId>

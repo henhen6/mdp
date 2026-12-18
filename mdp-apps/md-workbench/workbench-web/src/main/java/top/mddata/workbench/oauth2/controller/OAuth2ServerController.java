@@ -16,7 +16,6 @@ import cn.dev33.satoken.oauth2.template.SaOAuth2Template;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.util.SaFoxUtil;
 import cn.hutool.core.convert.Convert;
-import cn.hutool.extra.spring.SpringUtil;
 import com.alibaba.fastjson2.JSON;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
@@ -29,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import top.mddata.base.annotation.log.RequestLog;
 import top.mddata.base.base.R;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.exception.BizException;
 import top.mddata.base.util.ContextUtil;
 import top.mddata.base.utils.ArgumentAssert;
@@ -73,6 +73,7 @@ public class OAuth2ServerController {
     private SsoUserService ssoUserService;
     @Autowired
     private AuthService authService;
+    private final EventPublisher eventPublisher;
 
     /**
      * 获取授权重定向地址
@@ -222,7 +223,7 @@ public class OAuth2ServerController {
             redirectUri = redirectUri.substring(0, redirectUri.indexOf("?"));
         }
         dto.setAppRedirect(redirectUri);
-        SpringUtil.publishEvent(new LoginEvent(dto));
+        eventPublisher.publish(new LoginEvent(dto));
     }
 
     /**

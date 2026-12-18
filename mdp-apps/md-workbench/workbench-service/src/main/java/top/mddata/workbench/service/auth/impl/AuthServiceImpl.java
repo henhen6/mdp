@@ -12,7 +12,6 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.mybatisflex.core.util.UpdateEntity;
@@ -26,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import top.mddata.base.base.R;
 import top.mddata.base.cache.redis.CacheResult;
 import top.mddata.base.cache.repository.CacheOps;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.exception.BizException;
 import top.mddata.base.model.cache.CacheKey;
 import top.mddata.base.utils.ArgumentAssert;
@@ -106,6 +106,7 @@ public class AuthServiceImpl implements AuthService, LoginSessionService {
     private final AccountAuthenticator accountAuthenticator;
     private final TwoFactorAuthService twoFactorAuthService;
     private final TwoFactorOtpService twoFactorOtpService;
+    private final EventPublisher eventPublisher;
 
     @Override
     public R<LoginVo> login(LoginDto login) {
@@ -163,8 +164,8 @@ public class AuthServiceImpl implements AuthService, LoginSessionService {
                 // 登录时，默认是默认应用 工作台
                 .setAppKey(DefValConstants.WORKBENCH_APP_KEY).setAppName(DefValConstants.WORKBENCH_APP_NAME);
         long eventStart = System.nanoTime();
-        SpringUtil.publishEvent(new LoginEvent(dto));
-        log.info("[登录耗时] 发布 LoginEvent 耗时 {} ms", (System.nanoTime() - eventStart) / 1_000_000);
+        eventPublisher.publish(new LoginEvent(dto));
+        log.info("[登录耗时] 发布登录事件耗时 {} ms", (System.nanoTime() - eventStart) / 1_000_000);
 
         return loginVo;
     }
@@ -195,7 +196,7 @@ public class AuthServiceImpl implements AuthService, LoginSessionService {
         LoginLogDto dto = LoginLogDto.success(AuthTypeEnum.WX_MA, login.getDeviceInfo(), user.getPhone(), "微信登录成功", JSON.toJSONString(tokenInfo))
                 // 登录时，默认是默认应用 工作台
                 .setAppKey(DefValConstants.WORKBENCH_APP_KEY).setAppName(DefValConstants.WORKBENCH_APP_NAME);
-        SpringUtil.publishEvent(new LoginEvent(dto));
+        eventPublisher.publish(new LoginEvent(dto));
 
         return R.success(loginVO);
     }

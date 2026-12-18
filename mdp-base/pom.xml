@@ -37,6 +37,7 @@
         <module>md-xss-starter</module>
         <module>md-cache-starter</module>
         <module>md-idempotent-starter</module>
+        <module>md-event</module>
         <module>md-echo-starter</module>
         <module>md-scan-starter</module>
         <module>md-db-uid</module>

@@ -1,18 +1,18 @@
 package top.mddata.workbench.event.listener;
 
 import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson2.JSON;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Async;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
+import top.mddata.base.event.api.MdpEventListener;
+import top.mddata.base.util.ContextUtil;
 import top.mddata.common.entity.User;
 import top.mddata.workbench.dto.LoginLogDto;
 import top.mddata.workbench.enumeration.AuthTypeEnum;
 import top.mddata.workbench.enumeration.LoginEventTypeEnum;
 import top.mddata.workbench.enumeration.LoginStatusEnum;
-import top.mddata.workbench.event.LoginEvent;
+import top.mddata.workbench.event.WorkbenchEventTypes;
 import top.mddata.workbench.service.audit.LoginLogService;
 import top.mddata.workbench.service.user.SsoUserService;
 
@@ -29,11 +29,22 @@ public class LoginListener {
     private final SsoUserService ssoUserService;
     private final LoginLogService loginLogService;
 
-    @Async
-    @EventListener({LoginEvent.class})
-    public void saveSysLog(LoginEvent event) {
-        LoginLogDto loginLogDto = (LoginLogDto) event.getSource();
-        log.debug("loginStatus:{}", loginLogDto);
+    /**
+     * 载荷直接使用 LoginLogDto，线程模型由统一事件运输的执行器接管
+     */
+    @MdpEventListener(
+            eventType = WorkbenchEventTypes.LOGIN_RECORDED,
+            version = 1,
+            payloadType = LoginLogDto.class,
+            group = "workbench.login-log")
+    public void saveSysLog(LoginLogDto loginLogDto) {
+        String publishThread = MDC.get("publishThread");
+        String currentThread = Thread.currentThread().getName();
+        log.info("[事件消费] eventId={}，loginUserId={}，currentThread={}，publishThread={}，"
+                        + "sameThread={}，traceId={}，userId={}，contextKeys={}",
+                MDC.get("eventId"), loginLogDto.getUserId(), currentThread, publishThread,
+                currentThread.equals(publishThread), MDC.get("trace"), ContextUtil.getUserId(),
+                ContextUtil.getLocalMap().keySet());
 
         User user = resolveUser(loginLogDto);
 
@@ -49,7 +60,8 @@ public class LoginListener {
                 }
             }
         } else {
-            log.warn("用户 {} 不存在", JSON.toJSONString(loginLogDto));
+            log.warn("登录事件未找到用户，eventId={}，loginUserId={}，authType={}",
+                    MDC.get("eventId"), loginLogDto.getUserId(), loginLogDto.getAuthType());
         }
 
         loginLogService.save(loginLogDto, user);

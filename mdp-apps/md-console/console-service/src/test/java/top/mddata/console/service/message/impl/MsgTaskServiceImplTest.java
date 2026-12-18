@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.common.constant.FileObjectType;
 import top.mddata.console.config.PowerJobClientHolder;
 import top.mddata.console.config.PowerJobServerProperties;
@@ -35,7 +36,8 @@ class MsgTaskServiceImplTest {
                 Mockito.mock(ConfigService.class),
                 fileService,
                 new PowerJobClientHolder(new PowerJobServerProperties()),
-                new PowerJobServerProperties());
+                new PowerJobServerProperties(),
+                Mockito.mock(EventPublisher.class));
     }
 
     private MsgTask entityOf(Long id) {

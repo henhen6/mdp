@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import top.mddata.base.exception.ArgumentException;
 import top.mddata.base.utils.ArgumentAssert;
 import top.mddata.console.dto.message.InterfaceConfigJsonDto;
 import top.mddata.console.entity.message.InterfaceConfig;
@@ -52,11 +53,23 @@ public class MsgTaskContext {
     private final InterfaceLogService interfaceLogService;
 
     /**
-     * 根据消息任务发送消息
+     * 任务是否已发送成功，事件防重与 worker 跳过逻辑共用
      * @param msgTaskId 消息任务ID
+     * @return true 表示任务状态为 SUCCESS
+     */
+    public boolean isSuccess(Long msgTaskId) {
+        MsgTask task = msgTaskService.getById(msgTaskId);
+        return task != null && MsgTaskStatusEnum.SUCCESS.getCode().equals(task.getStatus());
+    }
+
+    /**
+     * 根据消息任务发送消息：异常不向外抛出（避免事务回滚丢失 FAIL 状态与接口日志），
+     * 以结果分类交由调用方决定是否重试
+     * @param msgTaskId 消息任务ID
+     * @return 发送结果分类
      */
     @Transactional(rollbackFor = Exception.class)
-    public void execSend(Long msgTaskId) {
+    public MsgTaskSendResult execSend(Long msgTaskId) {
         MsgTask msgTask = msgTaskService.getById(msgTaskId);
         ArgumentAssert.notNull(msgTask, "消息任务不存在");
 
@@ -135,19 +148,33 @@ public class MsgTaskContext {
             msgTaskUpdate.setContent(result.getContent());
             msgTaskUpdate.setSendTime(LocalDateTime.now());
             msgTaskService.updateById(msgTaskUpdate);
+            return success ? MsgTaskSendResult.SUCCESS : MsgTaskSendResult.BUSINESS_FAIL;
+        } catch (ArgumentException e) {
+            // 永久性配置错误（如实现类缺失）：FAIL 状态与接口日志仍落库，但调用方不触发自动重试
+            recordFailure(msgTaskUpdate, interfaceLog, interfaceStat, e);
+            return MsgTaskSendResult.NON_RETRYABLE_ERROR;
         } catch (Exception e) {
-            msgTaskUpdate.setStatus(MsgTaskStatusEnum.FAIL.getCode());
-            msgTaskService.updateById(msgTaskUpdate);
-
-            log.error("执行发送消息失败", e);
-            interfaceLog.setStatus(MsgInterfaceLogStatusEnum.FAIL.getCode());
-            interfaceLog.setErrorMsg(ExceptionUtil.getRootCauseMessage(e));
-            interfaceStatService.incrFailCount(interfaceStat.getId());
-
+            recordFailure(msgTaskUpdate, interfaceLog, interfaceStat, e);
+            // 不重抛：吞掉本次异常换取 FAIL 状态与接口日志提交，调用方释放占位后可重试
+            return MsgTaskSendResult.RETRYABLE_ERROR;
         } finally {
             interfaceLog.setExecEndTime(LocalDateTime.now());
             interfaceLogService.save(interfaceLog);
         }
 
+    }
+
+    /**
+     * 记录失败结果：更新任务为 FAIL、接口日志标记失败并累计失败统计
+     */
+    private void recordFailure(MsgTask msgTaskUpdate, InterfaceLog interfaceLog,
+                               InterfaceStat interfaceStat, Exception e) {
+        msgTaskUpdate.setStatus(MsgTaskStatusEnum.FAIL.getCode());
+        msgTaskService.updateById(msgTaskUpdate);
+
+        log.error("执行发送消息失败", e);
+        interfaceLog.setStatus(MsgInterfaceLogStatusEnum.FAIL.getCode());
+        interfaceLog.setErrorMsg(ExceptionUtil.getRootCauseMessage(e));
+        interfaceStatService.incrFailCount(interfaceStat.getId());
     }
 }

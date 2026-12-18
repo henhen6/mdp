@@ -2,16 +2,14 @@ package top.mddata.workbench.handler.impl;
 
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.crypto.SecureUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.exception.BizException;
 import top.mddata.common.constant.ConfigKey;
 import top.mddata.common.entity.User;
@@ -29,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -56,6 +55,8 @@ class UsernameLoginStrategyImplTest {
     private SsoUserService ssoUserService;
     @Mock
     private ConfigFacade configFacade;
+    @Mock
+    private EventPublisher eventPublisher;
     @InjectMocks
     private UsernameLoginStrategyImpl strategy;
 
@@ -82,14 +83,12 @@ class UsernameLoginStrategyImplTest {
         user.setPwExpireTime(LocalDateTime.now().minusDays(1));
         LoginDto login = login("wrong");
 
-        try (MockedStatic<SpringUtil> mocked = Mockito.mockStatic(SpringUtil.class)) {
-            BizException error = assertThrows(BizException.class,
-                    () -> strategy.checkUserPassword(login, user));
-            // 精确断言密码错误异常码，绝不能泄露 -17 过期状态
-            assertEquals(-1, error.getCode());
-            assertNotEquals(-17, error.getCode());
-            verify(configFacade, never()).getBooleanRequired(anyString(), anyBoolean());
-        }
+        BizException error = assertThrows(BizException.class,
+                () -> strategy.checkUserPassword(login, user));
+        // 精确断言密码错误异常码，绝不能泄露 -17 过期状态
+        assertEquals(-1, error.getCode());
+        assertNotEquals(-17, error.getCode());
+        verify(configFacade, never()).getBooleanRequired(anyString(), anyBoolean());
     }
 
     @Test
@@ -98,18 +97,16 @@ class UsernameLoginStrategyImplTest {
         user.setPwExpireTime(LocalDateTime.now().minusSeconds(1));
         when(configFacade.getBooleanRequired(EXPIRE_KEY, false)).thenReturn(true);
 
-        try (MockedStatic<SpringUtil> mocked = Mockito.mockStatic(SpringUtil.class)) {
-            BizException error = assertThrows(BizException.class,
-                    () -> strategy.checkUserPassword(login("correct"), user));
-            assertEquals(-17, error.getCode());
-            assertEquals(EXPIRED_MSG, error.getMessage());
+        BizException error = assertThrows(BizException.class,
+                () -> strategy.checkUserPassword(login("correct"), user));
+        assertEquals(-17, error.getCode());
+        assertEquals(EXPIRED_MSG, error.getMessage());
 
-            ArgumentCaptor<LoginEvent> eventCaptor = ArgumentCaptor.forClass(LoginEvent.class);
-            mocked.verify(() -> SpringUtil.publishEvent(eventCaptor.capture()));
-            LoginLogDto logDto = (LoginLogDto) eventCaptor.getValue().getSource();
-            assertEquals(EXPIRED_MSG, logDto.getStatusReason());
-            assertEquals("tester", logDto.getAccount());
-        }
+        ArgumentCaptor<LoginEvent> eventCaptor = ArgumentCaptor.forClass(LoginEvent.class);
+        verify(eventPublisher).publish(eventCaptor.capture());
+        LoginLogDto logDto = eventCaptor.getValue().getSource();
+        assertEquals(EXPIRED_MSG, logDto.getStatusReason());
+        assertEquals("tester", logDto.getAccount());
     }
 
     @Test
@@ -124,7 +121,7 @@ class UsernameLoginStrategyImplTest {
     void shouldRejectWhenExpireTimeExactlyNow() {
         LocalDateTime fixedNow = LocalDateTime.of(2026, 11, 23, 12, 0, 0);
         UsernameLoginStrategyImpl fixedStrategy = new UsernameLoginStrategyImpl(
-                systemProperties, ssoUserService, configFacade) {
+                systemProperties, ssoUserService, configFacade, eventPublisher) {
             @Override
             protected LocalDateTime now() {
                 return fixedNow;
@@ -135,11 +132,10 @@ class UsernameLoginStrategyImplTest {
         user.setPwExpireTime(fixedNow);
         when(configFacade.getBooleanRequired(EXPIRE_KEY, false)).thenReturn(true);
 
-        try (MockedStatic<SpringUtil> mocked = Mockito.mockStatic(SpringUtil.class)) {
-            BizException error = assertThrows(BizException.class,
-                    () -> fixedStrategy.checkUserPassword(login("correct"), user));
-            assertEquals(-17, error.getCode());
-        }
+        BizException error = assertThrows(BizException.class,
+                () -> fixedStrategy.checkUserPassword(login("correct"), user));
+        assertEquals(-17, error.getCode());
+        verify(eventPublisher).publish(any(LoginEvent.class));
     }
 
     @Test

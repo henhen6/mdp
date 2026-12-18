@@ -6,13 +6,13 @@ import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.dev33.satoken.temp.SaTempUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import top.mddata.base.base.R;
 import top.mddata.base.cache.repository.CacheOps;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.exception.ArgumentException;
 import top.mddata.base.exception.BizException;
 import top.mddata.common.entity.User;
@@ -64,11 +64,11 @@ class AuthServiceImplTwoFactorTest {
     private SsoUserService ssoUserService;
     private AccountAuthenticator accountAuthenticator;
     private TwoFactorAuthService twoFactorAuthService;
+    private EventPublisher eventPublisher;
     private AuthServiceImpl authService;
 
     private MockedStatic<StpUtil> stpMock;
     private MockedStatic<SaTempUtil> saTempMock;
-    private MockedStatic<SpringUtil> springMock;
 
     @BeforeEach
     void setUp() {
@@ -76,21 +76,20 @@ class AuthServiceImplTwoFactorTest {
         ssoUserService = mock(SsoUserService.class);
         accountAuthenticator = mock(AccountAuthenticator.class);
         twoFactorAuthService = mock(TwoFactorAuthService.class);
+        eventPublisher = mock(EventPublisher.class);
         authService = new AuthServiceImpl(mock(SystemProperties.class), saTokenConfig,
                 mock(CacheOps.class), ssoUserService, mock(UserFacade.class), mock(MsgFacade.class),
                 mock(WxMaAuthService.class), accountAuthenticator, twoFactorAuthService,
-                mock(TwoFactorOtpService.class));
+                mock(TwoFactorOtpService.class), eventPublisher);
 
         stpMock = mockStatic(StpUtil.class);
         saTempMock = mockStatic(SaTempUtil.class);
-        springMock = mockStatic(SpringUtil.class);
     }
 
     @AfterEach
     void tearDown() {
         stpMock.close();
         saTempMock.close();
-        springMock.close();
     }
 
     @Test
@@ -114,7 +113,7 @@ class AuthServiceImplTwoFactorTest {
                 "admin", "trigger-device-id", "trigger-device-info");
         // 触发分支只签发票据，不创建会话、不发登录事件
         stpMock.verify(() -> StpUtil.login(anyLong(), any(SaLoginParameter.class)), never());
-        springMock.verify(() -> SpringUtil.publishEvent(any()), never());
+        verify(eventPublisher, never()).publish(any());
     }
 
     @Test
@@ -186,7 +185,7 @@ class AuthServiceImplTwoFactorTest {
         assertEquals("账号不存在或已被删除", ex.getMessage());
         // 门禁拒绝时不得创建会话、不发登录事件
         stpMock.verify(() -> StpUtil.login(anyLong(), any(SaLoginParameter.class)), never());
-        springMock.verify(() -> SpringUtil.publishEvent(any()), never());
+        verify(eventPublisher, never()).publish(any());
     }
 
     @Test
@@ -201,7 +200,7 @@ class AuthServiceImplTwoFactorTest {
                 () -> authService.verifyTwoFactorLogin(dto));
         assertEquals("账号已被禁用，请联系管理员", ex.getMessage());
         stpMock.verify(() -> StpUtil.login(anyLong(), any(SaLoginParameter.class)), never());
-        springMock.verify(() -> SpringUtil.publishEvent(any()), never());
+        verify(eventPublisher, never()).publish(any());
     }
 
     @Test

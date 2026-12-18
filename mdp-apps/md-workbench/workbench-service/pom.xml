@@ -32,6 +32,11 @@
             <groupId>top.mddata.base</groupId>
             <artifactId>md-graphic-captcha-starter</artifactId>
         </dependency>
+        <!-- 统一事件契约：登录事件经 EventPublisher 发布 -->
+        <dependency>
+            <groupId>top.mddata.base</groupId>
+            <artifactId>md-event-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>top.mddata.base</groupId>
             <artifactId>md-slider-captcha-starter</artifactId>

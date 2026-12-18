@@ -3,7 +3,6 @@ package top.mddata.workbench.service.fingerprint.impl;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.yubico.webauthn.AssertionRequest;
@@ -38,6 +37,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import top.mddata.base.base.R;
 import top.mddata.base.cache.redis.CacheResult;
 import top.mddata.base.cache.repository.CacheOps;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.exception.BizException;
 import top.mddata.base.model.cache.CacheKey;
 import top.mddata.base.mvcflex.service.impl.SuperServiceImpl;
@@ -97,16 +97,19 @@ public class FingerprintServiceImpl extends SuperServiceImpl<FingerprintCredenti
     /** 指纹认证通过后签发会话 */
     private final LoginSessionService loginSessionService;
     private final Map<String, LoginStrategy> loginStrategy;
+    /** 登录失败日志经统一事件运输发布 */
+    private final EventPublisher eventPublisher;
 
     public FingerprintServiceImpl(RelyingParty relyingParty, FingerprintProperties fingerprintProperties,
                                   SsoUserService ssoUserService, LoginSessionService loginSessionService,
-                                  Map<String, LoginStrategy> loginStrategy,
+                                  Map<String, LoginStrategy> loginStrategy, EventPublisher eventPublisher,
                                   FingerprintCredentialMapper mapper, CacheOps cacheOps) {
         this.relyingParty = relyingParty;
         this.fingerprintProperties = fingerprintProperties;
         this.ssoUserService = ssoUserService;
         this.loginSessionService = loginSessionService;
         this.loginStrategy = loginStrategy;
+        this.eventPublisher = eventPublisher;
         // mapper/cacheOps 为父类保护字段（mybatisflex ServiceImpl#mapper、SuperServiceImpl#cacheOps），
         // 构造器注入保证纯单测可直接替换为 mock
         this.mapper = mapper;
@@ -368,7 +371,7 @@ public class FingerprintServiceImpl extends SuperServiceImpl<FingerprintCredenti
                             AuthTypeEnum.FINGERPRINT, null, account, "指纹验证失败")
                     .setAppKey(DefValConstants.WORKBENCH_APP_KEY)
                     .setAppName(DefValConstants.WORKBENCH_APP_NAME);
-            SpringUtil.publishEvent(new LoginEvent(failDto));
+            eventPublisher.publish(new LoginEvent(failDto));
         } catch (Exception e) {
             log.debug("指纹登录失败事件发布失败: {}", e.getMessage());
         }
@@ -386,7 +389,7 @@ public class FingerprintServiceImpl extends SuperServiceImpl<FingerprintCredenti
                             AuthTypeEnum.FINGERPRINT, null, user.getUsername(), msg)
                     .setAppKey(DefValConstants.WORKBENCH_APP_KEY)
                     .setAppName(DefValConstants.WORKBENCH_APP_NAME);
-            SpringUtil.publishEvent(new LoginEvent(dto));
+            eventPublisher.publish(new LoginEvent(dto));
             throw new BizException(msg);
         }
     }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>top.mddata.base</groupId>
+        <artifactId>mdp-base</artifactId>
+        <version>${revision}</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+    <artifactId>md-event</artifactId>
+    <packaging>pom</packaging>
+    <name>${project.artifactId}</name>
+    <modules>
+        <module>md-event-api</module>
+        <module>md-event-core</module>
+        <module>md-event-spring-impl</module>
+        <module>md-event-kafka-impl</module>
+        <module>md-event-rabbit-impl</module>
+        <module>md-event-rocketmq-impl</module>
+        <module>md-event-idempotent-redis</module>
+    </modules>
+</project>

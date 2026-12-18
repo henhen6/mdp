@@ -9,6 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
+import top.mddata.base.event.api.EventPublisher;
 import top.mddata.base.log.aspect.SysLogAspect;
 import top.mddata.base.log.event.SysLogListener;
 import top.mddata.base.log.monitor.PointUtil;
@@ -33,8 +34,8 @@ public class LogAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public SysLogAspect sysLogAspect(OptLogProperties properties) {
-        return new SysLogAspect(properties);
+    public SysLogAspect sysLogAspect(OptLogProperties properties, EventPublisher eventPublisher) {
+        return new SysLogAspect(properties, eventPublisher);
     }
 
     @Bean

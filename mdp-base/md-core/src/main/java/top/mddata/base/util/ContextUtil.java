@@ -171,6 +171,14 @@ public final class ContextUtil {
     }
 
     /**
+     * 只读获取当前线程上下文，不做惰性初始化。
+     * 供跨线程事件分发在 finally 中精确恢复进入前的状态。
+     */
+    public static Map<String, String> getLocalMapOrNull() {
+        return THREAD_LOCAL.get();
+    }
+
+    /**
      * 设置当前线程的上下文 Map
      * <p>
      * 替换当前线程的整个上下文数据。
