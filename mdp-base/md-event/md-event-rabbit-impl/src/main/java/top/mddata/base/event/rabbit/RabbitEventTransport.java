@@ -6,6 +6,7 @@ import org.aopalliance.aop.Advice;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.AcknowledgeMode;
+import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Message;
@@ -14,7 +15,6 @@ import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.config.RetryInterceptorBuilder;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
-import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
 import org.springframework.amqp.rabbit.listener.api.ChannelAwareMessageListener;
@@ -66,8 +66,8 @@ import java.util.Set;
  * 不匹配同样抛 {@link NonRetryableEventException} 进 DLX，绝不静默 ack 丢弃；
  * 其余异常按消费组 maxAttempts 做有界重试。</p>
  *
- * <p>{@link RabbitAdmin} 必须由 Spring 容器管理（自动配置在缺失时注册一个），
- * 本类只注入不创建：容器管理的 RabbitAdmin 会在 afterPropertiesSet 注册连接监听器，
+ * <p>{@link AmqpAdmin} 必须由 Spring 容器管理（自动配置在缺失时注册一个 RabbitAdmin），
+ * 本类只注入不创建：容器管理的 Admin 会在 afterPropertiesSet 注册连接监听器，
  * Broker 重连后自动重新声明交换器、队列与绑定。</p>
  *
  * <p>生命周期：本类不注册 JVM 关闭钩子，容器关闭由核心模块
@@ -95,7 +95,7 @@ public class RabbitEventTransport implements EventTransport {
     private static final Logger log = LoggerFactory.getLogger(RabbitEventTransport.class);
 
     private final RabbitTemplate rabbitTemplate;
-    private final RabbitAdmin rabbitAdmin;
+    private final AmqpAdmin rabbitAdmin;
     private final ConnectionFactory connectionFactory;
     private final EventSerializer serializer;
     private final EventProperties eventProperties;
@@ -107,11 +107,11 @@ public class RabbitEventTransport implements EventTransport {
     /** 已启动订阅的去重键（group|eventType|version），防止重复 start 建立多套容器。 */
     private final Set<String> startedKeys = new HashSet<>();
 
-    public RabbitEventTransport(RabbitTemplate rabbitTemplate, RabbitAdmin rabbitAdmin,
+    public RabbitEventTransport(RabbitTemplate rabbitTemplate, AmqpAdmin rabbitAdmin,
             ConnectionFactory connectionFactory, EventSerializer serializer,
             EventProperties eventProperties, RabbitEventProperties properties) {
         this.rabbitTemplate = Objects.requireNonNull(rabbitTemplate, "Rabbit 模板不能为空");
-        this.rabbitAdmin = Objects.requireNonNull(rabbitAdmin, "RabbitAdmin 不能为空");
+        this.rabbitAdmin = Objects.requireNonNull(rabbitAdmin, "AmqpAdmin 不能为空");
         this.connectionFactory = Objects.requireNonNull(connectionFactory,
                 "Rabbit 连接工厂不能为空");
         this.serializer = Objects.requireNonNull(serializer, "事件序列化器不能为空");
@@ -265,7 +265,7 @@ public class RabbitEventTransport implements EventTransport {
 
     /**
      * 声明单个订阅涉及的全部 Broker 资源。抽成 protected 方法仅为单元测试可覆盖为部分失败，
-     * 生产环境通过容器管理的 {@link RabbitAdmin} 同步声明，声明失败直接抛出使容器启动 fail fast。
+     * 生产环境通过容器管理的 {@link AmqpAdmin} 同步声明，声明失败直接抛出使容器启动 fail fast。
      * Broker 上已存在同名但参数不一致的资源（最常见于死信参数变更）会导致声明失败，
      * 异常统一脱敏并提示运维处理旧队列。
      */

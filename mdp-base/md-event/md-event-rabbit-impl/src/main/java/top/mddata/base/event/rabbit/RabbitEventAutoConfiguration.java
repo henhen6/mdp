@@ -48,7 +48,7 @@ public class RabbitEventAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(RabbitEventTransport.class)
     public RabbitEventTransport rabbitEventTransport(RabbitTemplate rabbitTemplate,
-            RabbitAdmin rabbitAdmin, ConnectionFactory connectionFactory,
+            AmqpAdmin rabbitAdmin, ConnectionFactory connectionFactory,
             EventSerializer eventSerializer, EventProperties eventProperties,
             RabbitEventProperties rabbitEventProperties) {
         return new RabbitEventTransport(rabbitTemplate, rabbitAdmin, connectionFactory,

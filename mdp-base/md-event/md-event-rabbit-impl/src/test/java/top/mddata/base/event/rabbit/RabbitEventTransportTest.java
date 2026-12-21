@@ -515,6 +515,24 @@ class RabbitEventTransportTest {
                 });
     }
 
+    @Test
+    void autoConfigurationShouldReuseAmqpAdminInterfaceBean() {
+        // Spring Boot 3.5 的 amqpAdmin 工厂方法返回 AmqpAdmin，而不是 RabbitAdmin。
+        // 容器中只有该接口类型 Bean 时，运输仍应复用它，不能要求具体 RabbitAdmin。
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(
+                        EventCoreAutoConfiguration.class, RabbitEventAutoConfiguration.class))
+                .withUserConfiguration(AmqpAdminOnlyConfiguration.class)
+                .withPropertyValues("mdp.event.transport=rabbit",
+                        "mdp.event.idempotency.enabled=false")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasSingleBean(
+                            org.springframework.amqp.core.AmqpAdmin.class);
+                    assertThat(context).hasSingleBean(RabbitEventTransport.class);
+                });
+    }
+
     /** 仅提供 ConnectionFactory 的测试配置，用于触发 RabbitAdmin 兜底注册分支。 */
     @org.springframework.context.annotation.Configuration
     static class ConnectionFactoryOnlyConfiguration {
@@ -527,6 +545,26 @@ class RabbitEventTransportTest {
         @org.springframework.context.annotation.Bean
         RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
             return new RabbitTemplate(connectionFactory);
+        }
+    }
+
+    /** 只声明 AmqpAdmin 接口类型的配置，复现 Spring Boot 3.5 的 Bean 类型可见性。 */
+    @org.springframework.context.annotation.Configuration
+    static class AmqpAdminOnlyConfiguration {
+
+        @org.springframework.context.annotation.Bean
+        ConnectionFactory connectionFactory() {
+            return mock(ConnectionFactory.class);
+        }
+
+        @org.springframework.context.annotation.Bean
+        RabbitTemplate rabbitTemplate() {
+            return mock(RabbitTemplate.class);
+        }
+
+        @org.springframework.context.annotation.Bean
+        org.springframework.amqp.core.AmqpAdmin amqpAdmin() {
+            return mock(org.springframework.amqp.core.AmqpAdmin.class);
         }
     }
 

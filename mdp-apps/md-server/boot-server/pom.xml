@@ -71,10 +71,15 @@
             <artifactId>md-all-boot</artifactId>
         </dependency>
 
-        <!-- 统一事件：Spring 本地运输实现 -->
+        <!-- 统一事件：RabbitMQ 运输与 Redis 消费幂等 -->
         <dependency>
             <groupId>top.mddata.base</groupId>
-            <artifactId>md-event-spring-impl</artifactId>
+            <artifactId>md-event-rabbit-impl</artifactId>
+<!--            <artifactId>md-event-spring-impl</artifactId>-->
+        </dependency>
+        <dependency>
+            <groupId>top.mddata.base</groupId>
+            <artifactId>md-event-idempotent-redis</artifactId>
         </dependency>
 
         <!-- 代码生成 -->

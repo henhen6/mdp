@@ -5,7 +5,15 @@ mdp:
       - localhost
   ignore:
     not-config-uri-allow: false
+  event:
+    transport: rabbit
 spring:
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: admin
+    password: admin
+    virtual-host: /
   data:
     redis:
       host: 127.0.0.1
