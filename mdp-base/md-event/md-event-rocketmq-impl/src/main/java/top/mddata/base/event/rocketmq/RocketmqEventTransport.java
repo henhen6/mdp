@@ -1,6 +1,8 @@
 package top.mddata.base.event.rocketmq;
 
 
+import org.apache.rocketmq.acl.common.AclClientRPCHook;
+import org.apache.rocketmq.acl.common.SessionCredentials;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
 import org.apache.rocketmq.client.consumer.listener.MessageListenerConcurrently;
@@ -9,6 +11,7 @@ import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.client.producer.SendStatus;
 import org.apache.rocketmq.common.message.Message;
 import org.apache.rocketmq.common.message.MessageExt;
+import org.apache.rocketmq.remoting.RPCHook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import top.mddata.base.event.core.transport.EventHandler;
@@ -65,6 +68,9 @@ public class RocketmqEventTransport implements EventTransport {
     private final EventProperties eventProperties;
     private final RocketmqEventProperties properties;
 
+    /** ACL 签名钩子；未配置 AK/SK 时为 null，保持匿名连接。 */
+    private final RPCHook rpcHook;
+
     /** 每个订阅对应一个独立消费者，stop 时逐个关闭。 */
     private final List<DefaultMQPushConsumer> consumers = new ArrayList<>();
 
@@ -77,6 +83,9 @@ public class RocketmqEventTransport implements EventTransport {
      */
     private final Map<String, String> tagEventTypeOwners = new HashMap<>();
 
+    /** 规范化消费组到原始 group 的归属，防止不同原始名称归一化后产生同组订阅冲突。 */
+    private final Map<String, String> consumerGroupOwners = new HashMap<>();
+
     /** 懒启动的共享生产者，首次 send 时创建并启动，构造函数不连接 NameServer。 */
     private DefaultMQProducer producer;
 
@@ -85,6 +94,26 @@ public class RocketmqEventTransport implements EventTransport {
         this.serializer = Objects.requireNonNull(serializer, "事件序列化器不能为空");
         this.eventProperties = Objects.requireNonNull(eventProperties, "事件配置不能为空");
         this.properties = Objects.requireNonNull(properties, "RocketMQ 事件配置不能为空");
+        this.rpcHook = createRpcHook(properties);
+    }
+
+    /**
+     * 创建 ACL 签名钩子。AK/SK 必须成对出现，只配置其一时在构造阶段 fail fast，
+     * 避免客户端以不完整凭证启动后才在首次连接时暴露问题；异常信息不包含凭证值。
+     */
+    private static RPCHook createRpcHook(RocketmqEventProperties properties) {
+        String accessKey = properties.getAccessKey();
+        String secretKey = properties.getSecretKey();
+        boolean hasAccessKey = accessKey != null && !accessKey.isBlank();
+        boolean hasSecretKey = secretKey != null && !secretKey.isBlank();
+        if (hasAccessKey != hasSecretKey) {
+            throw new IllegalStateException("RocketMQ ACL 配置不完整，"
+                    + "mdp.event.rocketmq.access-key 与 secret-key 必须同时配置或同时留空");
+        }
+        if (!hasAccessKey) {
+            return null;
+        }
+        return new AclClientRPCHook(new SessionCredentials(accessKey, secretKey));
     }
 
     @Override
@@ -177,6 +206,14 @@ public class RocketmqEventTransport implements EventTransport {
     }
 
     /**
+     * RocketMQ 消费组只允许字母、数字、下划线、横线、百分号和竖线；
+     * 事件 group 常含点号，统一替换为下划线，避免客户端本地校验失败。
+     */
+    static String normalizeGroup(String group) {
+        return group.replaceAll("[^a-zA-Z0-9_%|\\-]", "_");
+    }
+
+    /**
      * 启动订阅消费。synchronized 与 {@link #stop()} 互斥：同一订阅只允许启动一次；
      * 先登记再启动消费者，启动失败时回滚去重键、摘除并关闭该消费者，
      * 修复配置后同一进程内可直接重新 start。
@@ -190,6 +227,7 @@ public class RocketmqEventTransport implements EventTransport {
         String normalizedTag = tag(subscription.eventType());
         // 归一化冲突检查必须在创建客户端与去重登记之前：失败时无需回滚任何状态
         checkTagConflict(normalizedTag, subscription);
+        checkGroupConflict(subscription.group(), normalizeGroup(subscription.group()));
         String key = subscriptionKey(subscription);
         // 配置校验放在去重登记之前：并发度非法的提示必须原样暴露，不能被启动失败
         // 包装吞掉，且失败时无需回滚去重键
@@ -204,8 +242,9 @@ public class RocketmqEventTransport implements EventTransport {
             // 先登记再启动：缩小与 stop 的竞态，启动异常时 stop 仍能关闭该消费者
             consumers.add(consumer);
             startConsumer(consumer);
-            // 启动成功才登记 tag 归属：失败路径无需回滚归属表
+            // 启动成功才登记 tag/group 归属：失败路径无需回滚归属表
             tagEventTypeOwners.put(normalizedTag, subscription.eventType());
+            consumerGroupOwners.put(normalizeGroup(subscription.group()), subscription.group());
         } catch (Exception e) {
             startedKeys.remove(key);
             rollbackLastConsumer();
@@ -219,6 +258,15 @@ public class RocketmqEventTransport implements EventTransport {
      * 消费者将收到不属于自己的事件并被迫重投至死信，属于静默误投，
      * 必须在 start 阶段 fail fast；同一 eventType 被不同 group 订阅不受限制。
      */
+    /** 不同原始 group 规范化为同一 RocketMQ group 时必须 fail fast，避免同组订阅互相覆盖。 */
+    private void checkGroupConflict(String rawGroup, String normalizedGroup) {
+        String owner = consumerGroupOwners.get(normalizedGroup);
+        if (owner != null && !owner.equals(rawGroup)) {
+            throw new IllegalStateException("RocketMQ 消费组规范化冲突，rawGroup=" + rawGroup
+                    + "，existingGroup=" + owner + "，normalizedGroup=" + normalizedGroup);
+        }
+    }
+
     private void checkTagConflict(String normalizedTag, EventSubscription subscription) {
         String owner = tagEventTypeOwners.get(normalizedTag);
         if (owner != null && !owner.equals(subscription.eventType())) {
@@ -259,7 +307,7 @@ public class RocketmqEventTransport implements EventTransport {
             throws Exception {
         EventProperties.Consumer consumer = eventProperties.consumer(subscription.group());
         int concurrency = consumer.getConcurrency();
-        DefaultMQPushConsumer pushConsumer = createConsumer(subscription.group());
+        DefaultMQPushConsumer pushConsumer = createConsumer(normalizeGroup(subscription.group()));
         pushConsumer.setNamesrvAddr(properties.getNameServer());
         pushConsumer.setConsumeThreadMin(consumer.getConcurrency());
         pushConsumer.setConsumeThreadMax(consumer.getConcurrency());
@@ -327,6 +375,7 @@ public class RocketmqEventTransport implements EventTransport {
         consumers.clear();
         startedKeys.clear();
         tagEventTypeOwners.clear();
+        consumerGroupOwners.clear();
         for (DefaultMQPushConsumer consumer : running) {
             shutdownQuietly(consumer);
         }
@@ -389,7 +438,9 @@ public class RocketmqEventTransport implements EventTransport {
      * 生产环境语义就是 {@code new DefaultMQProducer(properties.getProducerGroup())}。
      */
     protected DefaultMQProducer createProducer() {
-        return new DefaultMQProducer(properties.getProducerGroup());
+        return rpcHook == null
+                ? new DefaultMQProducer(properties.getProducerGroup())
+                : new DefaultMQProducer(properties.getProducerGroup(), rpcHook);
     }
 
     /** 实际启动生产者，抽成 protected 方法仅为单元测试可覆盖为不连接 NameServer。 */
@@ -399,7 +450,9 @@ public class RocketmqEventTransport implements EventTransport {
 
     /** 实际创建消费者，抽成 protected 方法仅为单元测试可替换为 mock。 */
     protected DefaultMQPushConsumer createConsumer(String group) {
-        return new DefaultMQPushConsumer(group);
+        return rpcHook == null
+                ? new DefaultMQPushConsumer(group)
+                : new DefaultMQPushConsumer(group, rpcHook);
     }
 
     /** 实际启动消费者，抽成 protected 方法仅为单元测试可覆盖为不连接 NameServer。 */

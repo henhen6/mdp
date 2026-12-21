@@ -1,6 +1,7 @@
 package top.mddata.base.event.rocketmq;
 
 import com.fasterxml.jackson.databind.node.TextNode;
+import org.apache.rocketmq.acl.common.AclClientRPCHook;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyContext;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
@@ -13,6 +14,7 @@ import org.apache.rocketmq.common.message.MessageExt;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.test.util.ReflectionTestUtils;
 import top.mddata.base.event.core.envelope.EventEnvelope;
 import top.mddata.base.event.core.transport.EventHandler;
 import top.mddata.base.event.core.config.EventProperties;
@@ -524,6 +526,66 @@ class RocketmqEventTransportTest {
                 RocketmqEventAutoConfiguration.class.getAnnotation(ConditionalOnClass.class);
         assertThat(conditionalOnClass).isNotNull();
         assertThat(conditionalOnClass.value()).contains(DefaultMQProducer.class);
+    }
+
+    @Test
+    void shouldAttachAclHookToProducerAndConsumerWhenCredentialsConfigured() {
+        RocketmqEventProperties properties = properties();
+        properties.setAccessKey("test-access-key");
+        properties.setSecretKey("test-secret-key");
+        assertThat(properties.toString()).doesNotContain("test-secret-key");
+        RocketmqEventTransport transport = transport(new EventProperties(), properties);
+
+        DefaultMQProducer producer = transport.createProducer();
+        Object producerImpl = ReflectionTestUtils.getField(producer, "defaultMQProducerImpl");
+        assertThat(ReflectionTestUtils.getField(producerImpl, "rpcHook"))
+                .isInstanceOf(AclClientRPCHook.class);
+
+        DefaultMQPushConsumer consumer = transport.createConsumer("group-a");
+        Object consumerImpl = ReflectionTestUtils.getField(consumer, "defaultMQPushConsumerImpl");
+        assertThat(ReflectionTestUtils.getField(consumerImpl, "rpcHook"))
+                .isInstanceOf(AclClientRPCHook.class);
+    }
+
+    @Test
+    void shouldFailFastWhenOnlyOneAclCredentialConfigured() {
+        RocketmqEventProperties properties = properties();
+        properties.setAccessKey("test-access-key");
+
+        assertThatThrownBy(() -> transport(new EventProperties(), properties))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("access-key")
+                .hasMessageContaining("secret-key");
+    }
+
+    @Test
+    void buildConsumerShouldNormalizeIllegalCharactersInGroup() throws Exception {
+        RocketmqEventTransport transport = transport(new EventProperties(), properties());
+        EventSubscription subscription = subscription(
+                "workbench.login-log", "workbench.login.recorded", 1);
+
+        DefaultMQPushConsumer consumer = transport.buildConsumer(subscription, envelope -> { });
+
+        assertThat(consumer.getConsumerGroup()).isEqualTo("workbench_login-log");
+    }
+
+    @Test
+    void startShouldRejectDifferentGroupsThatCollapseToSameNormalizedName() throws Exception {
+        RocketmqEventTransport transport = new RocketmqEventTransport(
+                new EventSerializer(), new EventProperties(), properties()) {
+            @Override
+            protected void startConsumer(DefaultMQPushConsumer consumer) {
+                // 不连接 Broker，仅验证启动前的 group 冲突检测
+            }
+        };
+        EventSubscription first = subscription("group.a", "event.first", 1);
+        EventSubscription second = subscription("group_a", "event.second", 1);
+        transport.start(first, envelope -> { });
+
+        assertThatThrownBy(() -> transport.start(second, envelope -> { }))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("消费组规范化冲突");
+        transport.stop();
     }
 
     // ---------- 辅助方法 ----------

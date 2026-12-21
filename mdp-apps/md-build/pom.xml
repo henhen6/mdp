@@ -25,6 +25,12 @@
     </properties>
     <dependencyManagement>
         <dependencies>
+            <!-- 覆盖 Spring Cloud Alibaba BOM 的 5.3.1，与 md-event-rocketmq-impl 保持一致 -->
+            <dependency>
+                <groupId>org.apache.rocketmq</groupId>
+                <artifactId>rocketmq-client</artifactId>
+                <version>${rocketmq-client.version}</version>
+            </dependency>
             <dependency>
                 <groupId>top.mddata.base</groupId>
                 <artifactId>md-bom</artifactId>
