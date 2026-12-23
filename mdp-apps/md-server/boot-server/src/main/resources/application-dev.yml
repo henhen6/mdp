@@ -6,12 +6,20 @@ mdp:
   ignore:
     not-config-uri-allow: false
   event:
-    transport: rocketmq
+    transport: spring
+    kafka:
+      topic: mdp-events
     rocketmq:
       name-server: localhost:9876
       access-key: MdpLocal82775c7a
       secret-key: 264cad92310106599ab0308860df32c6e830a731cca5a5a3
 spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    properties:
+      security.protocol: SASL_PLAINTEXT
+      sasl.mechanism: PLAIN
+      sasl.jaas.config: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="admin" password="admin";'
   rabbitmq:
     host: localhost
     port: 5672
