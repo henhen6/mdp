@@ -67,4 +67,11 @@ public class DocInfoController extends SuperController<DocInfoService, DocInfo> 
         superService.syncDoc(param.getId());
         return R.success();
     }
+
+    @Operation(summary = "批量删除", description = "根据主键批量删除文档")
+    @PostMapping("/delete")
+    @RequestLog(value = "'删除:' + #ids", logType = RequestLog.LogType.DELETE)
+    public R<Boolean> delete(@RequestBody List<Long> ids) {
+        return R.success(superService.removeByIds(ids));
+    }
 }
