@@ -1,0 +1,6 @@
+globalWhiteRemoteAddresses: []
+
+accounts:
+  - accessKey: MdpLocal82775c7a
+    secretKey: 264cad92310106599ab0308860df32c6e830a731cca5a5a3
+    admin: true

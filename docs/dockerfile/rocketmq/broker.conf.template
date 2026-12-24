@@ -1,0 +1,19 @@
+brokerClusterName=DefaultCluster
+brokerName=broker-a
+brokerId=0
+brokerRole=ASYNC_MASTER
+flushDiskType=ASYNC_FLUSH
+deleteWhen=04
+fileReservedTime=48
+autoCreateTopicEnable=true
+autoCreateSubscriptionGroup=true
+aclEnable=false
+authConfigPath=/home/rocketmq/store/config
+authenticationEnabled=${ROCKETMQ_AUTH_ENABLED}
+authenticationMetadataProvider=org.apache.rocketmq.auth.authentication.provider.LocalAuthenticationMetadataProvider
+# 本地只开启身份认证；资源授权需要另行配置 Topic/Group ACL
+authorizationEnabled=false
+authorizationMetadataProvider=org.apache.rocketmq.auth.authorization.provider.LocalAuthorizationMetadataProvider
+brokerIP1=${ROCKETMQ_BROKER_IP}
+storePathRootDir=/home/rocketmq/store
+storePathCommitLog=/home/rocketmq/store/commitlog
